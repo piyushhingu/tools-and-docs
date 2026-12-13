@@ -1,6 +1,7 @@
 """Ollama backend implementation."""
 
 import asyncio
+import logging
 import time
 import json
 from typing import Any, Dict, List, Optional

@@ -1,7 +1,7 @@
 """GSM8K dataset for mathematical reasoning benchmarking."""
 
 from typing import List
-from datasets import load_dataset
+import datasets as hf_datasets
 
 from .base_dataset import BaseDataset
 

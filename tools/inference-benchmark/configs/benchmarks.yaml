@@ -1,7 +1,7 @@
 # Benchmark configurations for inference benchmarking
 
 # Dataset configurations
-datasets:
+benchmarks:
   # Conversation / Chat datasets
   - name: "sharegpt"
     module: "datasets.sharegpt"

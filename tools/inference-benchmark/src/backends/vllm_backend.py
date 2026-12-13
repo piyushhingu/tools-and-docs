@@ -1,6 +1,7 @@
 """vLLM backend implementation."""
 
 import asyncio
+import logging
 import time
 from typing import Any, Dict, List, Optional
 

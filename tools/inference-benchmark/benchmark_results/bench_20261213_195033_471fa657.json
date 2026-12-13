@@ -1,0 +1,31 @@
+{
+  "error": "vLLM not installed. Run: pip install vllm",
+  "traceback": "Traceback (most recent call last):\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\backends\\vllm_backend.py\", line 24, in initialize\n    from vllm import LLM, SamplingParams\nModuleNotFoundError: No module named 'vllm'\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\reporting\\live_dashboard.py\", line 545, in _run_benchmark\n    results = await runner.run()\n              ^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\benchmark.py\", line 88, in run\n    await self._initialize_backend(model_path)\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\benchmark.py\", line 217, in _initialize_backend\n    await self.backend.initialize()\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\backends\\vllm_backend.py\", line 26, in initialize\n    raise RuntimeError(\"vLLM not installed. Run: pip install vllm\")\nRuntimeError: vLLM not installed. Run: pip install vllm\n",
+  "metadata": {
+    "model": "Qwen/Qwen2.5-1.5B-Instruct",
+    "backend": "vllm",
+    "dataset": "sharegpt",
+    "num_prompts": 5,
+    "max_input_tokens": 128,
+    "max_output_tokens": 64,
+    "temperature": 0.7,
+    "top_p": 0.9,
+    "quantization": null,
+    "tensor_parallel_size": 1,
+    "pipeline_parallel_size": 1,
+    "batch_size": 1,
+    "enable_prefix_caching": false,
+    "enable_chunked_prefill": false,
+    "profile": null,
+    "profile_duration": 60,
+    "monitor_interval_ms": 100,
+    "output": "benchmark_results\\bench_20261213_195033_471fa657.json",
+    "output_format": "json",
+    "config_file": null,
+    "hardware_profile": null,
+    "seed": 42,
+    "hf_token": null,
+    "error": "vLLM not installed. Run: pip install vllm",
+    "traceback": "Traceback (most recent call last):\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\backends\\vllm_backend.py\", line 24, in initialize\n    from vllm import LLM, SamplingParams\nModuleNotFoundError: No module named 'vllm'\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\reporting\\live_dashboard.py\", line 545, in _run_benchmark\n    results = await runner.run()\n              ^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\benchmark.py\", line 88, in run\n    await self._initialize_backend(model_path)\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\benchmark.py\", line 217, in _initialize_backend\n    await self.backend.initialize()\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\backends\\vllm_backend.py\", line 26, in initialize\n    raise RuntimeError(\"vLLM not installed. Run: pip install vllm\")\nRuntimeError: vLLM not installed. Run: pip install vllm\n"
+  }
+}

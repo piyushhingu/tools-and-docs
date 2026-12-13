@@ -1,6 +1,7 @@
 """llama.cpp backend implementation."""
 
 import asyncio
+import logging
 import time
 from typing import Any, Dict, List, Optional
 
@@ -28,7 +29,7 @@ class LlamaCppBackend(BaseBackend):
         llamacpp_args = {
             "model_path": self.config.model_path,
             "n_ctx": self.config.max_model_len,
-            "n_gpu_layers": -1,  # Offload all layers to GPU
+            "n_gpu_layers": 0,  # CPU-only mode for compatibility
             "n_batch": 512,
             "n_threads": None,  # Auto-detect
             "verbose": False,

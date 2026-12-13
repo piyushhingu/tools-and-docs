@@ -1,0 +1,31 @@
+{
+  "error": "Type 'vllm.utils.torch_utils.LayerName' is already registered as an opaque type",
+  "traceback": "Traceback (most recent call last):\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\reporting\\live_dashboard.py\", line 872, in _run_benchmark\n    results = await runner.run()\n              ^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\benchmark.py\", line 88, in run\n    await self._initialize_backend(model_path)\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\benchmark.py\", line 217, in _initialize_backend\n    await self.backend.initialize()\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\backends\\vllm_backend.py\", line 24, in initialize\n    from vllm import LLM, SamplingParams\n  File \"<frozen importlib._bootstrap>\", line 1436, in _handle_fromlist\n  File \"C:\\Users\\hingu\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\site-packages\\vllm\\__init__.py\", line 70, in __getattr__\n    module = import_module(module_name, __package__)\n  File \"C:\\Users\\hingu\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\importlib\\__init__.py\", line 88, in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\hingu\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\site-packages\\vllm\\entrypoints\\llm.py\", line 13, in <module>\n    from vllm.config import (\n    ...<6 lines>...\n    )\n  File \"C:\\Users\\hingu\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\site-packages\\vllm\\config\\__init__.py\", line 6, in <module>\n    from vllm.config.cache import CacheConfig\n  File \"C:\\Users\\hingu\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\site-packages\\vllm\\config\\cache.py\", line 14, in <module>\n    from vllm.utils.torch_utils import (\n        STR_DTYPE_TO_TORCH_DTYPE,\n    )\n  File \"C:\\Users\\hingu\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\site-packages\\vllm\\utils\\torch_utils.py\", line 969, in <module>\n    register_custom_class(LayerName, typ=\"constant\", hoist=True)\n    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\hingu\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\site-packages\\torch\\_library\\opaque_object.py\", line 276, in register_custom_class\n    torch._C._register_opaque_type(name)\n    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^\nRuntimeError: Type 'vllm.utils.torch_utils.LayerName' is already registered as an opaque type\n",
+  "metadata": {
+    "model": "Qwen/Qwen2.5-1.5B-Instruct",
+    "backend": "vllm",
+    "dataset": "sharegpt",
+    "num_prompts": 5,
+    "max_input_tokens": 2048,
+    "max_output_tokens": 512,
+    "temperature": 0.7,
+    "top_p": 0.9,
+    "quantization": "none",
+    "tensor_parallel_size": 1,
+    "pipeline_parallel_size": 1,
+    "batch_size": 1,
+    "enable_prefix_caching": false,
+    "enable_chunked_prefill": false,
+    "profile": null,
+    "profile_duration": 60,
+    "monitor_interval_ms": 100,
+    "output": "benchmark_results\\bench_20261213_211238_a6e2cbf7.json",
+    "output_format": "json",
+    "config_file": null,
+    "hardware_profile": null,
+    "seed": 42,
+    "hf_token": null,
+    "error": "Type 'vllm.utils.torch_utils.LayerName' is already registered as an opaque type",
+    "traceback": "Traceback (most recent call last):\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\reporting\\live_dashboard.py\", line 872, in _run_benchmark\n    results = await runner.run()\n              ^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\benchmark.py\", line 88, in run\n    await self._initialize_backend(model_path)\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\benchmark.py\", line 217, in _initialize_backend\n    await self.backend.initialize()\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\backends\\vllm_backend.py\", line 24, in initialize\n    from vllm import LLM, SamplingParams\n  File \"<frozen importlib._bootstrap>\", line 1436, in _handle_fromlist\n  File \"C:\\Users\\hingu\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\site-packages\\vllm\\__init__.py\", line 70, in __getattr__\n    module = import_module(module_name, __package__)\n  File \"C:\\Users\\hingu\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\importlib\\__init__.py\", line 88, in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\hingu\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\site-packages\\vllm\\entrypoints\\llm.py\", line 13, in <module>\n    from vllm.config import (\n    ...<6 lines>...\n    )\n  File \"C:\\Users\\hingu\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\site-packages\\vllm\\config\\__init__.py\", line 6, in <module>\n    from vllm.config.cache import CacheConfig\n  File \"C:\\Users\\hingu\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\site-packages\\vllm\\config\\cache.py\", line 14, in <module>\n    from vllm.utils.torch_utils import (\n        STR_DTYPE_TO_TORCH_DTYPE,\n    )\n  File \"C:\\Users\\hingu\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\site-packages\\vllm\\utils\\torch_utils.py\", line 969, in <module>\n    register_custom_class(LayerName, typ=\"constant\", hoist=True)\n    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\hingu\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\site-packages\\torch\\_library\\opaque_object.py\", line 276, in register_custom_class\n    torch._C._register_opaque_type(name)\n    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^\nRuntimeError: Type 'vllm.utils.torch_utils.LayerName' is already registered as an opaque type\n"
+  }
+}

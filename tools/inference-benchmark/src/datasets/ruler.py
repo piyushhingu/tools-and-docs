@@ -2,7 +2,6 @@
 
 from typing import List
 import random
-from datasets import load_dataset
 
 from .base_dataset import BaseDataset
 

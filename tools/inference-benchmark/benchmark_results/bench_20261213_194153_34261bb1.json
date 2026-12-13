@@ -1,0 +1,31 @@
+{
+  "error": "'NoneType' object has no attribute 'replace'",
+  "traceback": "Traceback (most recent call last):\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\reporting\\live_dashboard.py\", line 542, in _run_benchmark\n    results = await runner.run()\n              ^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\benchmark.py\", line 85, in run\n    model_path = await self._prepare_model()\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\benchmark.py\", line 191, in _prepare_model\n    model_path = await downloader.download(self.config.model, token=self.config.hf_token)\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\deployment\\model_downloader.py\", line 48, in download\n    download_dir = local_dir or self.cache_dir / model_id.replace(\"/\", \"_\")\n                                                 ^^^^^^^^^^^^^^^^\nAttributeError: 'NoneType' object has no attribute 'replace'\n",
+  "metadata": {
+    "model": null,
+    "backend": "vllm",
+    "dataset": "sharegpt",
+    "num_prompts": 100,
+    "max_input_tokens": 2048,
+    "max_output_tokens": 512,
+    "temperature": 0.7,
+    "top_p": 0.9,
+    "quantization": null,
+    "tensor_parallel_size": 1,
+    "pipeline_parallel_size": 1,
+    "batch_size": 1,
+    "enable_prefix_caching": false,
+    "enable_chunked_prefill": false,
+    "profile": null,
+    "profile_duration": 60,
+    "monitor_interval_ms": 100,
+    "output": "benchmark_results\\bench_20261213_194153_34261bb1.json",
+    "output_format": "json",
+    "config_file": null,
+    "hardware_profile": null,
+    "seed": 42,
+    "hf_token": "test_token",
+    "error": "'NoneType' object has no attribute 'replace'",
+    "traceback": "Traceback (most recent call last):\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\reporting\\live_dashboard.py\", line 542, in _run_benchmark\n    results = await runner.run()\n              ^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\benchmark.py\", line 85, in run\n    model_path = await self._prepare_model()\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\benchmark.py\", line 191, in _prepare_model\n    model_path = await downloader.download(self.config.model, token=self.config.hf_token)\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\deployment\\model_downloader.py\", line 48, in download\n    download_dir = local_dir or self.cache_dir / model_id.replace(\"/\", \"_\")\n                                                 ^^^^^^^^^^^^^^^^\nAttributeError: 'NoneType' object has no attribute 'replace'\n"
+  }
+}

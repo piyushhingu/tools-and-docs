@@ -4,7 +4,8 @@ from abc import ABC, abstractmethod
 from typing import List, Optional
 import random
 
-from datasets import load_dataset
+# Import from the installed datasets package, avoiding local package shadowing
+import datasets as hf_datasets
 
 
 class BaseDataset(ABC):

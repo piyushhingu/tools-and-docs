@@ -26,7 +26,7 @@ from backends import get_backend, BaseBackend, BackendConfig
 from datasets import get_dataset, BaseDataset
 from metrics import MetricsCollector, LatencyMetrics, ThroughputMetrics, SystemMetrics
 from deployment import ModelDownloader, Quantizer, ServerManager
-from reporting import JSONReporter, HTMLReporter, PrometheusExporter
+from reporting import JSONReporter, HTMLReporter, PrometheusExporter, run_dashboard, DashboardConfig
 
 logging.basicConfig(
     level=logging.INFO,
@@ -59,6 +59,7 @@ class BenchmarkConfig:
     config_file: Optional[str] = None
     hardware_profile: Optional[str] = None
     seed: int = 42
+    hf_token: Optional[str] = None  # Hugging Face token for private/gated models
 
 
 class BenchmarkRunner:
@@ -114,7 +115,39 @@ class BenchmarkRunner:
             return self.results
 
         except Exception as e:
+            import traceback
+            error_traceback = traceback.format_exc()
             logger.error(f"Benchmark failed: {e}", exc_info=True)
+
+            # Save error result before raising
+            self.results["error"] = str(e)
+            self.results["traceback"] = error_traceback
+            if "metadata" not in self.results:
+                self.results["metadata"] = {}
+            self.results["metadata"].update({
+                "model": self.config.model,
+                "backend": self.config.backend,
+                "dataset": self.config.dataset,
+                "num_prompts": self.config.num_prompts,
+                "max_input_tokens": self.config.max_input_tokens,
+                "max_output_tokens": self.config.max_output_tokens,
+                "temperature": self.config.temperature,
+                "top_p": self.config.top_p,
+                "quantization": self.config.quantization,
+                "tensor_parallel_size": self.config.tensor_parallel_size,
+                "pipeline_parallel_size": self.config.pipeline_parallel_size,
+                "batch_size": self.config.batch_size,
+                "timestamp": datetime.utcnow().isoformat() + "Z",
+            })
+
+            # Write error to output file
+            output_path = Path(self.config.output)
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            if self.config.output_format in ("json", "all"):
+                import json
+                with open(output_path, "w") as f:
+                    json.dump(self.results, f, indent=2, default=str)
+
             raise
         finally:
             await self._cleanup()
@@ -155,7 +188,7 @@ class BenchmarkRunner:
     async def _prepare_model(self) -> str:
         """Download and optionally quantize the model."""
         downloader = ModelDownloader(cache_dir=Path.home() / ".cache" / "inference-benchmark" / "models")
-        model_path = await downloader.download(self.config.model)
+        model_path = await downloader.download(self.config.model, token=self.config.hf_token)
 
         if self.config.quantization and self.config.quantization != "none":
             quantizer = Quantizer()
@@ -309,6 +342,24 @@ class BenchmarkRunner:
         output_path = Path(self.config.output)
         output_path.parent.mkdir(parents=True, exist_ok=True)
 
+        # Add metadata if not present
+        if "metadata" not in self.results:
+            self.results["metadata"] = {
+                "model": self.config.model,
+                "backend": self.config.backend,
+                "dataset": self.config.dataset,
+                "num_prompts": self.config.num_prompts,
+                "max_input_tokens": self.config.max_input_tokens,
+                "max_output_tokens": self.config.max_output_tokens,
+                "temperature": self.config.temperature,
+                "top_p": self.config.top_p,
+                "quantization": self.config.quantization,
+                "tensor_parallel_size": self.config.tensor_parallel_size,
+                "pipeline_parallel_size": self.config.pipeline_parallel_size,
+                "batch_size": self.config.batch_size,
+                "timestamp": datetime.utcnow().isoformat() + "Z",
+            }
+
         if self.config.output_format in ("json", "all"):
             reporter = JSONReporter()
             await reporter.write(self.results, output_path)
@@ -414,5 +465,111 @@ async def main():
     print("="*60)
 
 
+async def run_dashboard_cmd():
+    """Run the live dashboard server."""
+    import argparse
+    parser = argparse.ArgumentParser(description="Live Dashboard for LLM Inference Benchmark")
+    parser.add_argument("--host", default="0.0.0.0", help="Host to bind to")
+    parser.add_argument("--port", type=int, default=8080, help="Port to bind to")
+    parser.add_argument("--results-dir", default="benchmark_results", help="Results directory")
+    parser.add_argument("--max-history", type=int, default=1000, help="Max history points")
+    parser.add_argument("--update-interval", type=int, default=500, help="Update interval in ms")
+    args = parser.parse_args(sys.argv[2:])
+
+    config = DashboardConfig(
+        host=args.host,
+        port=args.port,
+        results_dir=Path(args.results_dir),
+        max_history_points=args.max_history,
+        update_interval_ms=args.update_interval,
+    )
+    await run_dashboard(config)
+
+
+def parse_args() -> BenchmarkConfig:
+    """Parse command line arguments."""
+    parser = argparse.ArgumentParser(
+        description="LLM Inference Benchmark",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter
+    )
+
+    subparsers = parser.add_subparsers(dest="command", help="Command to run")
+
+    # Benchmark command (default)
+    bench_parser = subparsers.add_parser("bench", help="Run benchmark")
+    _add_benchmark_args(bench_parser)
+
+    # Dashboard command
+    dash_parser = subparsers.add_parser("dashboard", help="Run live dashboard")
+    dash_parser.add_argument("--host", default="0.0.0.0", help="Host to bind to")
+    dash_parser.add_argument("--port", type=int, default=8080, help="Port to bind to")
+    dash_parser.add_argument("--results-dir", default="benchmark_results", help="Results directory")
+    dash_parser.add_argument("--max-history", type=int, default=1000, help="Max history points")
+    dash_parser.add_argument("--update-interval", type=int, default=500, help="Update interval in ms")
+
+    # If no subcommand, default to benchmark for backward compatibility
+    if len(sys.argv) > 1 and sys.argv[1] not in ("bench", "dashboard", "-h", "--help"):
+        sys.argv.insert(1, "bench")
+
+    args = parser.parse_args()
+
+    if args.command == "dashboard":
+        asyncio.run(run_dashboard_cmd())
+        sys.exit(0)
+
+    # Filter out 'command' from args since it's not in BenchmarkConfig
+    bench_args = {k: v for k, v in vars(args).items() if k != 'command'}
+    return BenchmarkConfig(**bench_args)
+
+
+def _add_benchmark_args(parser):
+    """Add benchmark arguments to a parser."""
+    # Model & Backend
+    parser.add_argument("--model", required=True, help="Model name or path (HF ID or local path)")
+    parser.add_argument("--backend", default="vllm", choices=[
+        "vllm", "tensorrt-llm", "llamacpp", "mlc-llm", "tgi", "ollama"
+    ], help="Inference backend")
+    parser.add_argument("--quantization", choices=[
+        "none", "awq", "gptq", "fp8", "int8", "int4", "gguf-q4_k_m", "gguf-q8_0"
+    ], help="Quantization method")
+
+    # Dataset
+    parser.add_argument("--dataset", default="sharegpt", choices=[
+        "sharegpt", "mt-bench", "humaneval", "gsm8k", "mmlu", "longbench", "ruler"
+    ], help="Benchmark dataset")
+    parser.add_argument("--num-prompts", type=int, default=100, help="Number of prompts to benchmark")
+
+    # Generation params
+    parser.add_argument("--max-input-tokens", type=int, default=2048)
+    parser.add_argument("--max-output-tokens", type=int, default=512)
+    parser.add_argument("--temperature", type=float, default=0.7)
+    parser.add_argument("--top-p", type=float, default=0.9)
+
+    # Parallelism
+    parser.add_argument("--tensor-parallel-size", type=int, default=1)
+    parser.add_argument("--pipeline-parallel-size", type=int, default=1)
+    parser.add_argument("--batch-size", type=int, default=1)
+
+    # Optimization flags
+    parser.add_argument("--enable-prefix-caching", action="store_true")
+    parser.add_argument("--enable-chunked-prefill", action="store_true")
+
+    # Profiling
+    parser.add_argument("--profile", choices=["nsight", "ncu", "nvml"], help="Profiler to use")
+    parser.add_argument("--profile-duration", type=int, default=60, help="Profiling duration in seconds")
+    parser.add_argument("--monitor-interval-ms", type=int, default=100)
+
+    # Output
+    parser.add_argument("--output", default="results.json", help="Output file path")
+    parser.add_argument("--output-format", default="json", choices=["json", "csv", "html", "prometheus", "all"])
+    parser.add_argument("--config-file", help="YAML config file")
+    parser.add_argument("--hardware-profile", help="Hardware profile name from configs/hardware.yaml")
+    parser.add_argument("--seed", type=int, default=42)
+
+
 if __name__ == "__main__":
-    asyncio.run(main())
+    # Need to handle the command before main()
+    if len(sys.argv) > 1 and sys.argv[1] == "dashboard":
+        asyncio.run(run_dashboard_cmd())
+    else:
+        asyncio.run(main())

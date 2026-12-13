@@ -1,0 +1,31 @@
+{
+  "error": "[WinError -1073741795] Windows Error 0xc000001d",
+  "traceback": "Traceback (most recent call last):\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\reporting\\live_dashboard.py\", line 872, in _run_benchmark\n    results = await runner.run()\n              ^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\benchmark.py\", line 88, in run\n    await self._initialize_backend(model_path)\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\benchmark.py\", line 217, in _initialize_backend\n    await self.backend.initialize()\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\backends\\llamacpp_backend.py\", line 48, in initialize\n    self.llm = await loop.run_in_executor(None, lambda: Llama(**llamacpp_args))\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\hingu\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\concurrent\\futures\\thread.py\", line 86, in run\n    result = ctx.run(self.task)\n  File \"C:\\Users\\hingu\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\concurrent\\futures\\thread.py\", line 73, in run\n    return fn(*args, **kwargs)\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\backends\\llamacpp_backend.py\", line 48, in <lambda>\n    self.llm = await loop.run_in_executor(None, lambda: Llama(**llamacpp_args))\n                                                        ~~~~~^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\hingu\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\site-packages\\llama_cpp\\llama.py\", line 208, in __init__\n    llama_cpp.llama_backend_init()\n    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^\nOSError: [WinError -1073741795] Windows Error 0xc000001d\n",
+  "metadata": {
+    "model": "Qwen/Qwen2.5-1.5B-Instruct",
+    "backend": "llamacpp",
+    "dataset": "sharegpt",
+    "num_prompts": 3,
+    "max_input_tokens": 2048,
+    "max_output_tokens": 512,
+    "temperature": 0.7,
+    "top_p": 0.9,
+    "quantization": "none",
+    "tensor_parallel_size": 1,
+    "pipeline_parallel_size": 1,
+    "batch_size": 1,
+    "enable_prefix_caching": false,
+    "enable_chunked_prefill": false,
+    "profile": null,
+    "profile_duration": 60,
+    "monitor_interval_ms": 100,
+    "output": "benchmark_results\\bench_20261213_212205_b7a36f09.json",
+    "output_format": "json",
+    "config_file": null,
+    "hardware_profile": null,
+    "seed": 42,
+    "hf_token": null,
+    "error": "[WinError -1073741795] Windows Error 0xc000001d",
+    "traceback": "Traceback (most recent call last):\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\reporting\\live_dashboard.py\", line 872, in _run_benchmark\n    results = await runner.run()\n              ^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\benchmark.py\", line 88, in run\n    await self._initialize_backend(model_path)\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\benchmark.py\", line 217, in _initialize_backend\n    await self.backend.initialize()\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\backends\\llamacpp_backend.py\", line 48, in initialize\n    self.llm = await loop.run_in_executor(None, lambda: Llama(**llamacpp_args))\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\hingu\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\concurrent\\futures\\thread.py\", line 86, in run\n    result = ctx.run(self.task)\n  File \"C:\\Users\\hingu\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\concurrent\\futures\\thread.py\", line 73, in run\n    return fn(*args, **kwargs)\n  File \"C:\\Users\\hingu\\tools-and-docs\\tools\\inference-benchmark\\src\\backends\\llamacpp_backend.py\", line 48, in <lambda>\n    self.llm = await loop.run_in_executor(None, lambda: Llama(**llamacpp_args))\n                                                        ~~~~~^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\hingu\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\site-packages\\llama_cpp\\llama.py\", line 208, in __init__\n    llama_cpp.llama_backend_init()\n    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^\nOSError: [WinError -1073741795] Windows Error 0xc000001d\n"
+  }
+}
