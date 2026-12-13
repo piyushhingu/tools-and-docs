@@ -1,0 +1,441 @@
+# Benchmark configurations for inference benchmarking
+
+# Dataset configurations
+datasets:
+  # Conversation / Chat datasets
+  - name: "sharegpt"
+    module: "datasets.sharegpt"
+    class: "ShareGPTDataset"
+    description: "ShareGPT conversations for chat benchmarking"
+    default_params:
+      num_samples: 100
+      max_input_len: 2048
+      max_output_len: 512
+    tags: ["chat", "conversation", "multi-turn"]
+    metrics: ["ttft", "tpot", "e2e_latency", "throughput"]
+
+  - name: "mt_bench"
+    module: "datasets.mt_bench"
+    class: "MTBenchDataset"
+    description: "MT-Bench multi-turn conversation benchmark"
+    default_params:
+      num_samples: 80  # 8 categories x 10 questions
+      max_input_len: 4096
+      max_output_len: 1024
+    tags: ["chat", "multi-turn", "evaluation", "llm-as-judge"]
+    metrics: ["ttft", "tpot", "e2e_latency", "throughput", "quality"]
+
+  # Code generation datasets
+  - name: "humaneval"
+    module: "datasets.humaneval"
+    class: "HumanEvalDataset"
+    description: "HumanEval code generation benchmark"
+    default_params:
+      num_samples: 164
+      max_input_len: 2048
+      max_output_len: 512
+    tags: ["code", "generation", "pass@k"]
+    metrics: ["ttft", "tpot", "e2e_latency", "throughput", "pass_at_k"]
+
+  - name: "mbpp"
+    module: "datasets.mbpp"
+    class: "MBPPDataset"
+    description: "Mostly Basic Python Problems"
+    default_params:
+      num_samples: 500
+      max_input_len: 1024
+      max_output_len: 512
+    tags: ["code", "generation", "python"]
+    metrics: ["ttft", "tpot", "e2e_latency", "throughput", "pass_at_k"]
+
+  # Reasoning datasets
+  - name: "gsm8k"
+    module: "datasets.gsm8k"
+    class: "GSM8KDataset"
+    description: "Grade School Math 8K reasoning benchmark"
+    default_params:
+      num_samples: 1319
+      max_input_len: 2048
+      max_output_len: 512
+    tags: ["reasoning", "math", "chain-of-thought"]
+    metrics: ["ttft", "tpot", "e2e_latency", "throughput", "accuracy"]
+
+  - name: "mmlu"
+    module: "datasets.mmlu"
+    class: "MMLUDataset"
+    description: "Massive Multitask Language Understanding"
+    default_params:
+      num_samples: 14042  # full test set
+      max_input_len: 2048
+      max_output_len: 128
+      subjects: "all"
+    tags: ["reasoning", "knowledge", "multiple-choice"]
+    metrics: ["ttft", "tpot", "e2e_latency", "throughput", "accuracy"]
+
+  # Long context datasets
+  - name: "longbench"
+    module: "datasets.longbench"
+    class: "LongBenchDataset"
+    description: "Long context benchmark suite"
+    default_params:
+      num_samples: 100
+      max_input_len: 32768
+      max_output_len: 512
+      tasks: "all"
+    tags: ["long-context", "retrieval", "summarization", "qa"]
+    metrics: ["ttft", "tpot", "e2e_latency", "throughput", "accuracy"]
+
+  - name: "ruler"
+    module: "datasets.ruler"
+    class: "RULERDataset"
+    description: "Synthetic needle-in-haystack for long context"
+    default_params:
+      num_samples: 50
+      context_lengths: [4096, 8192, 16384, 32768, 65536, 131072]
+      max_output_len: 128
+    tags: ["long-context", "needle-in-haystack", "synthetic"]
+    metrics: ["ttft", "tpot", "e2e_latency", "throughput", "accuracy", "recall"]
+
+  # Throughput / Load testing datasets
+  - name: "fixed_prompt"
+    module: "datasets.fixed_prompt"
+    class: "FixedPromptDataset"
+    description: "Fixed prompt for throughput benchmarking"
+    default_params:
+      num_samples: 1000
+      prompt: "Write a short story about a robot learning to paint."
+      max_input_len: 128
+      max_output_len: 256
+    tags: ["throughput", "load-test", "fixed"]
+    metrics: ["throughput", "ttft", "tpot", "e2e_latency"]
+
+  - name: "random_tokens"
+    module: "datasets.random_tokens"
+    class: "RandomTokensDataset"
+    description: "Random token sequences for stress testing"
+    default_params:
+      num_samples: 1000
+      input_tokens: 512
+      output_tokens: 128
+    tags: ["throughput", "stress-test", "synthetic"]
+    metrics: ["throughput", "ttft", "tpot", "e2e_latency"]
+
+
+# Benchmark suite configurations
+suites:
+  # Quick validation suite
+  quick:
+    description: "Quick validation run (~5 min)"
+    datasets:
+      - name: "sharegpt"
+        params:
+          num_samples: 10
+      - name: "fixed_prompt"
+        params:
+          num_samples: 50
+    backends: ["vllm", "llamacpp"]
+    models: ["llama-3.2-1b", "phi-3-mini"]
+    concurrency: [1, 4]
+    max_tokens: 256
+
+  # Standard benchmark suite
+  standard:
+    description: "Standard benchmark suite (~30 min)"
+    datasets:
+      - name: "sharegpt"
+        params:
+          num_samples: 50
+      - name: "humaneval"
+        params:
+          num_samples: 50
+      - name: "gsm8k"
+        params:
+          num_samples: 100
+      - name: "mt_bench"
+        params:
+          num_samples: 20
+      - name: "fixed_prompt"
+        params:
+          num_samples: 200
+    backends: ["vllm", "llamacpp", "tensorrt-llm"]
+    models: ["llama-3.1-8b", "mistral-7b", "qwen2.5-7b"]
+    concurrency: [1, 2, 4, 8]
+    max_tokens: 512
+
+  # Comprehensive benchmark suite
+  comprehensive:
+    description: "Full benchmark suite (~2-4 hours)"
+    datasets:
+      - name: "sharegpt"
+        params:
+          num_samples: 100
+      - name: "mt_bench"
+        params:
+          num_samples: 80
+      - name: "humaneval"
+        params:
+          num_samples: 164
+      - name: "gsm8k"
+        params:
+          num_samples: 500
+      - name: "mmlu"
+        params:
+          num_samples: 2000
+      - name: "longbench"
+        params:
+          num_samples: 50
+      - name: "ruler"
+        params:
+          num_samples: 20
+      - name: "fixed_prompt"
+        params:
+          num_samples: 500
+    backends: ["vllm", "llamacpp", "tensorrt-llm", "tgi", "ollama"]
+    models:
+      - "llama-3.1-8b"
+      - "mistral-7b"
+      - "qwen2.5-7b"
+      - "llama-3.1-70b"
+      - "qwen2.5-32b"
+    concurrency: [1, 2, 4, 8, 16, 32]
+    max_tokens: 1024
+
+  # Long context benchmark suite
+  long_context:
+    description: "Long context benchmark suite (~1-2 hours)"
+    datasets:
+      - name: "longbench"
+        params:
+          num_samples: 100
+      - name: "ruler"
+        params:
+          num_samples: 50
+          context_lengths: [32768, 65536, 131072]
+      - name: "sharegpt"
+        params:
+          num_samples: 50
+          max_input_len: 32768
+    backends: ["vllm", "llamacpp", "tensorrt-llm"]
+    models:
+      - "llama-3.1-8b"
+      - "llama-3.1-70b"
+      - "qwen2.5-14b"
+    concurrency: [1, 2, 4]
+    max_tokens: 2048
+
+  # Code generation benchmark suite
+  code:
+    description: "Code generation benchmark suite (~30 min)"
+    datasets:
+      - name: "humaneval"
+        params:
+          num_samples: 164
+      - name: "mbpp"
+        params:
+          num_samples: 200
+    backends: ["vllm", "llamacpp", "tensorrt-llm"]
+    models:
+      - "codellama-7b"
+      - "deepseek-coder-6.7b"
+      - "qwen2.5-coder-7b"
+    concurrency: [1, 2, 4]
+    max_tokens: 512
+
+  # Quantization comparison suite
+  quantization:
+    description: "Quantization comparison suite (~1 hour)"
+    datasets:
+      - name: "sharegpt"
+        params:
+          num_samples: 50
+      - name: "humaneval"
+        params:
+          num_samples: 50
+      - name: "fixed_prompt"
+        params:
+          num_samples: 200
+    backends: ["vllm", "llamacpp"]
+    models:
+      - "llama-3.1-8b"
+      - "llama-3.1-8b-awq"
+      - "llama-3.1-8b-gptq"
+      - "llama-3.1-8b-q4_k_m"
+      - "llama-3.1-8b-q8_0"
+    concurrency: [1, 4, 8]
+    max_tokens: 512
+
+  # Throughput / Load testing suite
+  throughput:
+    description: "Maximum throughput benchmark (~30 min)"
+    datasets:
+      - name: "fixed_prompt"
+        params:
+          num_samples: 1000
+      - name: "random_tokens"
+        params:
+          num_samples: 1000
+    backends: ["vllm", "llamacpp", "tensorrt-llm", "tgi"]
+    models:
+      - "llama-3.1-8b"
+      - "mistral-7b"
+    concurrency: [1, 2, 4, 8, 16, 32, 64, 128]
+    max_tokens: 128
+
+  # Tensor parallel scaling suite
+  tensor_parallel:
+    description: "Tensor parallel scaling benchmark (~1 hour)"
+    datasets:
+      - name: "sharegpt"
+        params:
+          num_samples: 30
+      - name: "fixed_prompt"
+        params:
+          num_samples: 200
+    backends: ["vllm", "tensorrt-llm"]
+    models:
+      - "llama-3.1-70b"
+      - "qwen2.5-32b"
+    tensor_parallel_sizes: [1, 2, 4, 8]
+    concurrency: [1, 4, 8]
+    max_tokens: 512
+
+
+# Benchmark run configurations
+run_configs:
+  # Default run configuration
+  default:
+    warmup_requests: 3
+    benchmark_requests: 100
+    timeout_seconds: 600
+    max_concurrent_requests: 128
+    collect_metrics:
+      - "latency"
+      - "throughput"
+      - "memory"
+      - "kv_cache"
+      - "profiler"
+    output_formats:
+      - "json"
+      - "html"
+      - "prometheus"
+
+  # Quick run
+  quick:
+    warmup_requests: 1
+    benchmark_requests: 10
+    timeout_seconds: 120
+    max_concurrent_requests: 16
+    collect_metrics:
+      - "latency"
+      - "throughput"
+    output_formats:
+      - "json"
+
+  # Stress test run
+  stress:
+    warmup_requests: 10
+    benchmark_requests: 1000
+    timeout_seconds: 3600
+    max_concurrent_requests: 256
+    collect_metrics:
+      - "latency"
+      - "throughput"
+      - "memory"
+      - "kv_cache"
+    output_formats:
+      - "json"
+      - "prometheus"
+
+  # Accuracy focused run
+  accuracy:
+    warmup_requests: 3
+    benchmark_requests: 500
+    timeout_seconds: 1800
+    max_concurrent_requests: 8
+    collect_metrics:
+      - "latency"
+      - "throughput"
+      - "accuracy"
+    output_formats:
+      - "json"
+      - "html"
+
+
+# Concurrency sweep configurations
+concurrency_sweeps:
+  latency_focused:
+    # Low concurrency for latency measurement
+    values: [1, 2, 4]
+    description: "Low concurrency for accurate latency measurement"
+
+  throughput_focused:
+    # High concurrency for throughput saturation
+    values: [1, 2, 4, 8, 16, 32, 64, 128]
+    description: "High concurrency sweep for throughput saturation curve"
+
+  balanced:
+    # Balanced sweep
+    values: [1, 2, 4, 8, 16, 32]
+    description: "Balanced concurrency sweep"
+
+
+# Input/Output length configurations
+io_lengths:
+  short:
+    input: 128
+    output: 128
+    description: "Short context, short generation"
+
+  medium:
+    input: 1024
+    output: 512
+    description: "Medium context, medium generation"
+
+  long:
+    input: 4096
+    output: 1024
+    description: "Long context, long generation"
+
+  very_long:
+    input: 32768
+    output: 2048
+    description: "Very long context (requires long-context models)"
+
+
+# Metric collection configurations
+metric_configs:
+  basic:
+    metrics:
+      - "mean_latency"
+      - "requests_per_second"
+      - "tokens_per_second"
+    interval_seconds: 1
+
+  detailed:
+    metrics:
+      - "ttft_p50"
+      - "ttft_p95"
+      - "ttft_p99"
+      - "tpot_p50"
+      - "tpot_p95"
+      - "tpot_p99"
+      - "e2e_latency_p50"
+      - "e2e_latency_p95"
+      - "e2e_latency_p99"
+      - "requests_per_second"
+      - "tokens_per_second"
+      - "peak_gpu_memory_gb"
+      - "avg_gpu_memory_gb"
+      - "kv_cache_usage_gb"
+      - "kv_cache_hit_rate"
+    interval_seconds: 0.5
+
+  profiling:
+    metrics:
+      - "ncu"
+      - "nsys"
+      - "nvml_power"
+      - "nvml_clock"
+      - "nvml_temperature"
+    interval_seconds: 0.1
+    backends: ["vllm", "tensorrt-llm"]

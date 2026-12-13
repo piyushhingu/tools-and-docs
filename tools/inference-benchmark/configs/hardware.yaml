@@ -1,0 +1,395 @@
+# Hardware configurations for benchmarking
+
+gpus:
+  # Consumer GPUs
+  - name: "RTX 3060 12GB"
+    vendor: "NVIDIA"
+    vram_gb: 12
+    compute_capability: "8.6"
+    tensor_cores: true
+    fp8_support: false
+    architecture: "Ampere"
+    tdp_watts: 170
+    tags: ["consumer", "entry-level"]
+
+  - name: "RTX 3080 10GB"
+    vendor: "NVIDIA"
+    vram_gb: 10
+    compute_capability: "8.6"
+    tensor_cores: true
+    fp8_support: false
+    architecture: "Ampere"
+    tdp_watts: 320
+    tags: ["consumer", "mid-range"]
+
+  - name: "RTX 3090 24GB"
+    vendor: "NVIDIA"
+    vram_gb: 24
+    compute_capability: "8.6"
+    tensor_cores: true
+    fp8_support: false
+    architecture: "Ampere"
+    tdp_watts: 350
+    tags: ["consumer", "high-end", "large-vram"]
+
+  - name: "RTX 4070 12GB"
+    vendor: "NVIDIA"
+    vram_gb: 12
+    compute_capability: "8.9"
+    tensor_cores: true
+    fp8_support: false
+    architecture: "Ada Lovelace"
+    tdp_watts: 200
+    tags: ["consumer", "mid-range", "efficient"]
+
+  - name: "RTX 4080 16GB"
+    vendor: "NVIDIA"
+    vram_gb: 16
+    compute_capability: "8.9"
+    tensor_cores: true
+    fp8_support: false
+    architecture: "Ada Lovelace"
+    tdp_watts: 320
+    tags: ["consumer", "high-end"]
+
+  - name: "RTX 4090 24GB"
+    vendor: "NVIDIA"
+    vram_gb: 24
+    compute_capability: "8.9"
+    tensor_cores: true
+    fp8_support: true
+    architecture: "Ada Lovelace"
+    tdp_watts: 450
+    tags: ["consumer", "flagship", "large-vram", "fp8"]
+
+  # Data Center GPUs
+  - name: "A100 40GB"
+    vendor: "NVIDIA"
+    vram_gb: 40
+    compute_capability: "8.0"
+    tensor_cores: true
+    fp8_support: false
+    architecture: "Ampere"
+    tdp_watts: 250
+    tags: ["datacenter", "training", "inference", "migsupport"]
+
+  - name: "A100 80GB"
+    vendor: "NVIDIA"
+    vram_gb: 80
+    compute_capability: "8.0"
+    tensor_cores: true
+    fp8_support: false
+    architecture: "Ampere"
+    tdp_watts: 300
+    tags: ["datacenter", "training", "inference", "large-vram", "migsupport"]
+
+  - name: "H100 80GB"
+    vendor: "NVIDIA"
+    vram_gb: 80
+    compute_capability: "9.0"
+    tensor_cores: true
+    fp8_support: true
+    architecture: "Hopper"
+    tdp_watts: 700
+    tags: ["datacenter", "flagship", "training", "inference", "fp8", "transformer-engine"]
+
+  - name: "H100 NVL 94GB"
+    vendor: "NVIDIA"
+    vram_gb: 94
+    compute_capability: "9.0"
+    tensor_cores: true
+    fp8_support: true
+    architecture: "Hopper"
+    tdp_watts: 600
+    tags: ["datacenter", "inference-optimized", "fp8", "nvlink"]
+
+  - name: "A10G 24GB"
+    vendor: "NVIDIA"
+    vram_gb: 24
+    compute_capability: "8.6"
+    tensor_cores: true
+    fp8_support: false
+    architecture: "Ampere"
+    tdp_watts: 300
+    tags: ["datacenter", "cloud", "inference"]
+
+  - name: "L4 24GB"
+    vendor: "NVIDIA"
+    vram_gb: 24
+    compute_capability: "8.9"
+    tensor_cores: true
+    fp8_support: true
+    architecture: "Ada Lovelace"
+    tdp_watts: 72
+    tags: ["datacenter", "efficient", "inference", "fp8", "low-power"]
+
+  - name: "L40S 48GB"
+    vendor: "NVIDIA"
+    vram_gb: 48
+    compute_capability: "8.9"
+    tensor_cores: true
+    fp8_support: true
+    architecture: "Ada Lovelace"
+    tdp_watts: 350
+    tags: ["datacenter", "inference", "training", "fp8", "large-vram"]
+
+
+# Multi-GPU configurations
+multi_gpu:
+  - name: "2x RTX 3090"
+    gpus: ["RTX 3090 24GB", "RTX 3090 24GB"]
+    total_vram_gb: 48
+    nvlink: false
+    pcie_gen: 4
+    tensor_parallel: true
+    pipeline_parallel: true
+
+  - name: "4x RTX 3090"
+    gpus: ["RTX 3090 24GB"] * 4
+    total_vram_gb: 96
+    nvlink: false
+    pcie_gen: 4
+    tensor_parallel: true
+    pipeline_parallel: true
+
+  - name: "2x RTX 4090"
+    gpus: ["RTX 4090 24GB", "RTX 4090 24GB"]
+    total_vram_gb: 48
+    nvlink: false
+    pcie_gen: 4
+    tensor_parallel: true
+    pipeline_parallel: true
+
+  - name: "4x RTX 4090"
+    gpus: ["RTX 4090 24GB"] * 4
+    total_vram_gb: 96
+    nvlink: false
+    pcie_gen: 4
+    tensor_parallel: true
+    pipeline_parallel: true
+
+  - name: "8x A100 80GB"
+    gpus: ["A100 80GB"] * 8
+    total_vram_gb: 640
+    nvlink: true
+    nvlink_gen: 3
+    pcie_gen: 4
+    tensor_parallel: true
+    pipeline_parallel: true
+    tags: ["dgx", "training-cluster"]
+
+  - name: "8x H100 80GB"
+    gpus: ["H100 80GB"] * 8
+    total_vram_gb: 640
+    nvlink: true
+    nvlink_gen: 4
+    pcie_gen: 5
+    tensor_parallel: true
+    pipeline_parallel: true
+    tags: ["dgx", "training-cluster", "fp8"]
+
+
+# CPU configurations (for llama.cpp / CPU inference)
+cpus:
+  - name: "Ryzen 9 7950X"
+    vendor: "AMD"
+    cores: 16
+    threads: 32
+    base_ghz: 4.5
+    boost_ghz: 5.7
+    cache_mb: 80
+    memory_channels: 2
+    max_memory_gb: 128
+    avx512: true
+    tags: ["consumer", "high-end", "avx512"]
+
+  - name: "Core i9-13900K"
+    vendor: "Intel"
+    cores: 24  # 8P + 16E
+    threads: 32
+    base_ghz: 3.0
+    boost_ghz: 5.8
+    cache_mb: 36
+    memory_channels: 2
+    max_memory_gb: 128
+    avx512: false
+    tags: ["consumer", "high-end", "hybrid"]
+
+  - name: "Xeon Platinum 8480+"
+    vendor: "Intel"
+    cores: 56
+    threads: 112
+    base_ghz: 2.0
+    boost_ghz: 3.8
+    cache_mb: 105
+    memory_channels: 8
+    max_memory_gb: 4096
+    avx512: true
+    amx: true
+    tags: ["server", "datacenter", "avx512", "amx"]
+
+  - name: "EPYC 9654"
+    vendor: "AMD"
+    cores: 96
+    threads: 192
+    base_ghz: 2.4
+    boost_ghz: 3.7
+    cache_mb: 384
+    memory_channels: 12
+    max_memory_gb: 6144
+    avx512: true
+    tags: ["server", "datacenter", "avx512", "high-core-count"]
+
+  - name: "Apple M3 Max"
+    vendor: "Apple"
+    cores: 16  # 12P + 4E
+    threads: 16
+    base_ghz: 3.7
+    boost_ghz: 4.0
+    unified_memory_gb: 128
+    neural_engine_tops: 18
+    tags: ["apple-silicon", "unified-memory", "efficient"]
+
+
+# System presets for benchmarking
+system_presets:
+  consumer_entry:
+    gpu: "RTX 3060 12GB"
+    cpu: "Ryzen 9 7950X"
+    ram_gb: 32
+    storage: "NVMe SSD"
+    os: "Linux/Windows"
+    notes: "Entry-level consumer setup"
+
+  consumer_high_end:
+    gpu: "RTX 4090 24GB"
+    cpu: "Core i9-13900K"
+    ram_gb: 64
+    storage: "NVMe SSD"
+    os: "Linux/Windows"
+    notes: "High-end consumer setup, good for 70B quantized"
+
+  consumer_dual_4090:
+    gpu: "2x RTX 4090"
+    cpu: "Core i9-13900K"
+    ram_gb: 128
+    storage: "NVMe SSD"
+    os: "Linux"
+    notes: "Dual 4090 for 70B FP16 or 8B tensor parallel"
+
+  workstation_a100:
+    gpu: "A100 80GB"
+    cpu: "EPYC 9654"
+    ram_gb: 256
+    storage: "NVMe SSD"
+    os: "Linux"
+    notes: "Single A100 workstation for large models"
+
+  server_4x_a100:
+    gpu: "4x A100 80GB"
+    cpu: "Xeon Platinum 8480+"
+    ram_gb: 512
+    storage: "NVMe RAID"
+    os: "Linux"
+    notes: "4-GPU server for 70B+ models"
+
+  server_8x_h100:
+    gpu: "8x H100 80GB"
+    cpu: "Xeon Platinum 8480+"
+    ram_gb: 1024
+    storage: "NVMe RAID"
+    os: "Linux"
+    notes: "DGX H100 class, training and large inference"
+
+  cloud_l4:
+    gpu: "L4 24GB"
+    cpu: "Xeon Platinum 8480+"
+    ram_gb: 64
+    storage: "Network SSD"
+    os: "Linux"
+    notes: "GCP/AWS L4 instance, cost-effective inference"
+
+  cloud_a10g:
+    gpu: "A10G 24GB"
+    cpu: "EPYC 9654"
+    ram_gb: 128
+    storage: "NVMe SSD"
+    os: "Linux"
+    notes: "AWS g5/x instances"
+
+  mac_studio_m3_max:
+    gpu: "Apple M3 Max"
+    cpu: "Apple M3 Max"
+    ram_gb: 128  # unified
+    storage: "NVMe SSD"
+    os: "macOS"
+    notes: "Mac Studio with unified memory, great for llama.cpp"
+
+
+# Tensor parallel sizing recommendations
+# Based on model size and GPU VRAM
+tensor_parallel_guide:
+  "1B-3B":
+    min_gpu_vram: 8
+    recommended_gpus: 1
+    max_gpus: 1
+
+  "7B":
+    min_gpu_vram: 16
+    recommended_gpus: 1
+    max_gpus: 2
+    quantization:
+      "fp16": 16
+      "int8": 10
+      "int4": 6
+
+  "13B-14B":
+    min_gpu_vram: 24
+    recommended_gpus: 1
+    max_gpus: 2
+    quantization:
+      "fp16": 32
+      "int8": 16
+      "int4": 10
+
+  "32B":
+    min_gpu_vram: 48
+    recommended_gpus: 2
+    max_gpus: 4
+    quantization:
+      "fp16": 80
+      "int8": 32
+      "int4": 20
+
+  "70B":
+    min_gpu_vram: 80
+    recommended_gpus: 4
+    max_gpus: 8
+    quantization:
+      "fp16": 160
+      "int8": 80
+      "int4": 40
+
+  "100B+":
+    min_gpu_vram: 80
+    recommended_gpus: 8
+    max_gpus: 16
+    quantization:
+      "fp16": 200+
+      "int8": 100+
+      "int4": 50+
+
+
+# KV Cache memory estimation (GB per 1K tokens per layer)
+# For different model architectures
+kv_cache_per_token_kb:
+  llama: 2  # 2 bytes per token per layer (FP16 K+V)
+  mistral: 2
+  qwen2: 2
+  phi3: 2
+  gemma2: 2
+  deepseek: 2
+  nemotron: 2
+
+# Formula: layers * hidden_size * 2 (K+V) * 2 bytes * seq_len / 1024^3 = GB
+# Example: Llama-3.1-8B: 32 layers * 4096 hidden * 4 bytes * seq_len / 1024^3

@@ -1,0 +1,232 @@
+# Model configurations for benchmarking
+
+models:
+  # Small models (7B and below)
+  - name: "llama-3.2-1b"
+    hf_id: "meta-llama/Llama-3.2-1B"
+    size_params: "1B"
+    context_length: 131072
+    architecture: "llama"
+    license: "llama3.2"
+    tags: ["small", "chat", "instruction-tuned"]
+
+  - name: "llama-3.2-3b"
+    hf_id: "meta-llama/Llama-3.2-3B"
+    size_params: "3B"
+    context_length: 131072
+    architecture: "llama"
+    license: "llama3.2"
+    tags: ["small", "chat", "instruction-tuned"]
+
+  - name: "phi-3-mini"
+    hf_id: "microsoft/Phi-3-mini-4k-instruct"
+    size_params: "3.8B"
+    context_length: 4096
+    architecture: "phi3"
+    license: "mit"
+    tags: ["small", "chat", "instruction-tuned"]
+
+  - name: "qwen2.5-1.5b"
+    hf_id: "Qwen/Qwen2.5-1.5B-Instruct"
+    size_params: "1.5B"
+    context_length: 32768
+    architecture: "qwen2"
+    license: "apache2"
+    tags: ["small", "chat", "instruction-tuned", "multilingual"]
+
+  - name: "qwen2.5-7b"
+    hf_id: "Qwen/Qwen2.5-7B-Instruct"
+    size_params: "7B"
+    context_length: 32768
+    architecture: "qwen2"
+    license: "apache2"
+    tags: ["medium", "chat", "instruction-tuned", "multilingual"]
+
+  # Medium models (7B-14B)
+  - name: "llama-3.1-8b"
+    hf_id: "meta-llama/Llama-3.1-8B-Instruct"
+    size_params: "8B"
+    context_length: 131072
+    architecture: "llama"
+    license: "llama3.1"
+    tags: ["medium", "chat", "instruction-tuned", "long-context"]
+
+  - name: "mistral-7b"
+    hf_id: "mistralai/Mistral-7B-Instruct-v0.3"
+    size_params: "7B"
+    context_length: 32768
+    architecture: "mistral"
+    license: "apache2"
+    tags: ["medium", "chat", "instruction-tuned"]
+
+  - name: "gemma-2-9b"
+    hf_id: "google/gemma-2-9b-it"
+    size_params: "9B"
+    context_length: 8192
+    architecture: "gemma2"
+    license: "gemma"
+    tags: ["medium", "chat", "instruction-tuned"]
+
+  - name: "qwen2.5-14b"
+    hf_id: "Qwen/Qwen2.5-14B-Instruct"
+    size_params: "14B"
+    context_length: 32768
+    architecture: "qwen2"
+    license: "apache2"
+    tags: ["large", "chat", "instruction-tuned", "multilingual"]
+
+  # Large models (32B+)
+  - name: "llama-3.1-70b"
+    hf_id: "meta-llama/Llama-3.1-70B-Instruct"
+    size_params: "70B"
+    context_length: 131072
+    architecture: "llama"
+    license: "llama3.1"
+    tags: ["large", "chat", "instruction-tuned", "long-context", "multi-gpu"]
+
+  - name: "qwen2.5-32b"
+    hf_id: "Qwen/Qwen2.5-32B-Instruct"
+    size_params: "32B"
+    context_length: 32768
+    architecture: "qwen2"
+    license: "apache2"
+    tags: ["large", "chat", "instruction-tuned", "multilingual", "multi-gpu"]
+
+  - name: "nemotron-3-ultra"
+    hf_id: "nvidia/Nemotron-3-Ultra"
+    size_params: "253B"
+    context_length: 4096
+    architecture: "nemotron"
+    license: "nvidia"
+    tags: ["xlarge", "chat", "instruction-tuned", "multi-gpu"]
+
+  # Code models
+  - name: "codellama-7b"
+    hf_id: "codellama/CodeLlama-7b-Instruct-hf"
+    size_params: "7B"
+    context_length: 16384
+    architecture: "llama"
+    license: "llama2"
+    tags: ["code", "medium", "instruction-tuned"]
+
+  - name: "codellama-13b"
+    hf_id: "codellama/CodeLlama-13b-Instruct-hf"
+    size_params: "13B"
+    context_length: 16384
+    architecture: "llama"
+    license: "llama2"
+    tags: ["code", "large", "instruction-tuned"]
+
+  - name: "deepseek-coder-6.7b"
+    hf_id: "deepseek-ai/deepseek-coder-6.7b-instruct"
+    size_params: "6.7B"
+    context_length: 16384
+    architecture: "deepseek"
+    license: "mit"
+    tags: ["code", "medium", "instruction-tuned"]
+
+  - name: "qwen2.5-coder-7b"
+    hf_id: "Qwen/Qwen2.5-Coder-7B-Instruct"
+    size_params: "7B"
+    context_length: 32768
+    architecture: "qwen2"
+    license: "apache2"
+    tags: ["code", "medium", "instruction-tuned"]
+
+  # Quantized models (GGUF for llama.cpp)
+  - name: "llama-3.1-8b-q4_k_m"
+    hf_id: "bartowski/Llama-3.1-8B-Instruct-GGUF"
+    filename: "Llama-3.1-8B-Instruct-Q4_K_M.gguf"
+    size_params: "8B"
+    quantization: "q4_k_m"
+    context_length: 131072
+    architecture: "llama"
+    backend: "llamacpp"
+    tags: ["quantized", "gguf", "medium"]
+
+  - name: "llama-3.1-8b-q8_0"
+    hf_id: "bartowski/Llama-3.1-8B-Instruct-GGUF"
+    filename: "Llama-3.1-8B-Instruct-Q8_0.gguf"
+    size_params: "8B"
+    quantization: "q8_0"
+    context_length: 131072
+    architecture: "llama"
+    backend: "llamacpp"
+    tags: ["quantized", "gguf", "medium"]
+
+  # AWQ quantized (for vLLM)
+  - name: "llama-3.1-8b-awq"
+    hf_id: "casperhansen/Llama-3.1-8B-Instruct-awq"
+    size_params: "8B"
+    quantization: "awq"
+    context_length: 131072
+    architecture: "llama"
+    backend: "vllm"
+    tags: ["quantized", "awq", "medium"]
+
+  - name: "mistral-7b-awq"
+    hf_id: "casperhansen/Mistral-7B-Instruct-v0.3-awq"
+    size_params: "7B"
+    quantization: "awq"
+    context_length: 32768
+    architecture: "mistral"
+    backend: "vllm"
+    tags: ["quantized", "awq", "medium"]
+
+  # GPTQ quantized
+  - name: "llama-3.1-8b-gptq"
+    hf_id: "TheBloke/Llama-3.1-8B-Instruct-GPTQ"
+    size_params: "8B"
+    quantization: "gptq"
+    context_length: 131072
+    architecture: "llama"
+    backend: "vllm"
+    tags: ["quantized", "gptq", "medium"]
+
+
+# Model selection presets for benchmarking
+presets:
+  quick_test:
+    - "llama-3.2-1b"
+    - "phi-3-mini"
+
+  small_models:
+    - "llama-3.2-3b"
+    - "phi-3-mini"
+    - "qwen2.5-1.5b"
+    - "qwen2.5-7b"
+
+  medium_models:
+    - "llama-3.1-8b"
+    - "mistral-7b"
+    - "gemma-2-9b"
+    - "qwen2.5-14b"
+
+  large_models:
+    - "llama-3.1-70b"
+    - "qwen2.5-32b"
+    - "nemotron-3-ultra"
+
+  code_models:
+    - "codellama-7b"
+    - "deepseek-coder-6.7b"
+    - "qwen2.5-coder-7b"
+
+  quantized_gguf:
+    - "llama-3.1-8b-q4_k_m"
+    - "llama-3.1-8b-q8_0"
+
+  quantized_awq:
+    - "llama-3.1-8b-awq"
+    - "mistral-7b-awq"
+
+  all_open_models:
+    - "llama-3.2-1b"
+    - "llama-3.2-3b"
+    - "phi-3-mini"
+    - "qwen2.5-1.5b"
+    - "qwen2.5-7b"
+    - "llama-3.1-8b"
+    - "mistral-7b"
+    - "gemma-2-9b"
+    - "qwen2.5-14b"
