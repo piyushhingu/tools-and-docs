@@ -397,7 +397,7 @@ def parse_args() -> BenchmarkConfig:
         "vllm", "tensorrt-llm", "llamacpp", "mlc-llm", "tgi", "ollama"
     ], help="Inference backend")
     parser.add_argument("--quantization", choices=[
-        "none", "awq", "gptq", "fp8", "int8", "int4", "gguf-q4_k_m", "gguf-q8_0"
+        "none", "awq", "gptq", "fp8", "int8", "int4", "q4_k_m", "q4_k_s", "q5_k_m", "q5_k_s", "q6_k", "q8_0"
     ], help="Quantization method")
 
     # Dataset
@@ -530,7 +530,7 @@ def _add_benchmark_args(parser):
         "vllm", "tensorrt-llm", "llamacpp", "mlc-llm", "tgi", "ollama"
     ], help="Inference backend")
     parser.add_argument("--quantization", choices=[
-        "none", "awq", "gptq", "fp8", "int8", "int4", "gguf-q4_k_m", "gguf-q8_0"
+        "none", "awq", "gptq", "fp8", "int8", "int4", "q4_k_m", "q4_k_s", "q5_k_m", "q5_k_s", "q6_k", "q8_0"
     ], help="Quantization method")
 
     # Dataset
