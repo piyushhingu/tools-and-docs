@@ -190,13 +190,19 @@ class BenchmarkRunner:
         downloader = ModelDownloader(cache_dir=Path.home() / ".cache" / "inference-benchmark" / "models")
         model_path = await downloader.download(self.config.model, token=self.config.hf_token)
 
-        if self.config.quantization and self.config.quantization != "none":
+        # Skip local quantization for pre-quantized models from HF
+        prequant_markers = ["AWQ", "GPTQ", "FP8", "INT8", "INT4", "awq", "gptq", "fp8", "int8", "int4"]
+        is_prequantized = any(marker in self.config.model for marker in prequant_markers)
+
+        if self.config.quantization and self.config.quantization != "none" and not is_prequantized:
             quantizer = Quantizer()
             model_path = await quantizer.quantize(
                 model_path=model_path,
                 method=self.config.quantization,
                 backend=self.config.backend
             )
+        elif is_prequantized and self.config.quantization and self.config.quantization != "none":
+            logger.info(f"Model appears pre-quantized ({self.config.model}), skipping local quantization")
 
         return model_path
 
