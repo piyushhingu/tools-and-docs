@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="claude:viewport-fit-sides" content="cover">
+    <title>LLM Benchmark Dashboard</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-adapter-date-fns/3.0.0/chartjs-adapter-date-fns.bundle.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        /* ===========================================
+           Design Tokens - Token System
+           =========================================== */
+
+        /* Color palette based on design principles:
+           - Neutral foundation for data focus
+           - Accent for interactive elements
+           - Semantic colors for status
+        */
+        :root {
+            /* Light theme palette */
+            --color-bg-canvas: #ffffff;
+            --color-bg-surface: #f8fafc;
+            --color-bg-elevated: #ffffff;
+            --color-bg-subtle: #f1f5f9;
+
+            --color-text-primary: #0f172a;
+            --color-text-secondary: #475569;
+            --color-text-tertiary: #64748b;
+
+            --color-accent: #2563eb;
+            --color-accent-hover: #1d4ed8;
+            --color-accent-subtle: #dbeafe;
+
+            --color-success: #16a34a;
+            --color-success-subtle: #dcfce7;
+            --color-warning: #d97706;
+            --color-warning-subtle: #fef3c7;
+            --color-danger: #dc2626;
+            --color-danger-subtle: #fee2e2;
+
+            --color-border: #e2e8f0;
+            --color-border-subtle: #cbd5e1;
+
+            /* Chart palette - distinct hues for series */
+            --chart-1: #2563eb;  /* Blue */
+            --chart-2: #dc2626;  /* Red */
+            --chart-3: #16a34a;  /* Green */
+            --chart-4: #d97706;  /* Amber */
+            --chart-5: #8b5cf6;  /* Violet */
+            --chart-6: #06b6d4;  /* Cyan */
+            --chart-7: #ec4899;  /* Pink */
+            --chart-8: #f59e0b;  /* Gold */
+
+            /* Spacing tokens */
+            --space-xxs: 2px;
+            --space-xs: 4px;
+            --space-sm: 8px;
+            --space-md: 12px;
+            --space-lg: 16px;
+            --space-xl: 24px;
+            --space-2xl: 32px;
+            --space-3xl: 48px;
+
+            /* Typography scale */
+            --font-size-xs: 0.75rem;
+            --font-size-sm: 0.875rem;
+            --font-size-base: 1rem;
+            --font-size-lg: 1.125rem;
+            --font-size-xl: 1.25rem;
+            --font-size-2xl: 1.5rem;
+            --font-size-3xl: 1.875rem;
+            --font-size-4xl: 2.25rem;
+
+            /* Radius tokens */
+            --radius-xs: 4px;
+            --radius-sm: 6px;
+            --radius-md: 8px;
+            --radius-lg: 12px;
+
+            /* Shadow tokens */
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+            --shadow-md: 0 4px 6px rgba(0,0,0,0.1);
+            --shadow-lg: 0 10px 15px rgba(0,0,0,0.1);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme="light"]) {
+                --color-bg-canvas: #0f172a;
+                --color-bg-surface: #111827;
+                --color-bg-elevated: #1e293b;
+                --color-bg-subtle: #1f2937;
+
+                --color-text-primary: #f8fafc;
+                --color-text-secondary: #cbd5e1;
+                --color-text-tertiary: #94a3b8;
+
+                --color-accent: #60a5fa;
+                --color-accent-hover: #38bdf8;
+                --color-accent-subtle: #1e40af;
+
+                --color-success: #4ade80;
+                --color-success-subtle: #166534;
+                --color-warning: #fbbf24;
+                --color-warning-subtle: #78350f;
+                --color-danger: #f87171;
+                --color-danger-subtle: #7f1d1d;
+
+                --color-border: #334155;
+                --color-border-subtle: #475569;
+            }
+        }
+
+        [data-theme="light"] {
+            --color-bg-canvas: #ffffff;
+            --color-bg-surface: #f8fafc;
+            --color-bg-elevated: #ffffff;
+            --color-bg-subtle: #f1f5f9;
+
+            --color-text-primary: #0f172a;
+            --color-text-secondary: #475569;
+            --color-text-tertiary: #64748b;
+
+            --color-accent: #2563eb;
+            --color-accent-hover: #1d4ed8;
+            --color-accent-subtle: #dbeafe;
+
+            --color-success: #16a34a;
+            --color-success-subtle: #dcfce7;
+            --color-warning: #d97706;
+            --color-warning-subtle: #fef3c7;
+            --color-danger: #dc2626;
+            --color-danger-subtle: #fee2e2;
+
+            --color-border: #e2e8f0;
+            --color-border-subtle: #cbd5e1;
+        }
+
+        /* ===========================================
+           Base Styles
+           =========================================== */
+        * { box-sizing: border-box; }
+
+        html, body {
+            height: 100%;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+            background: var(--color-bg-canvas);
+            color: var(--color-text-primary);
+            margin: 0;
+            padding: var(--space-lg);
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Safe area insets for mobile */
+        @media (max-width: 640px) {
+            body {
+                padding-left: max(var(--space-lg), env(safe-area-inset-left, 0px));
+                padding-right: max(var(--space-lg), env(safe-area-inset-right, 0px));
+            }
+        }
+
+        /* ===========================================
+           Layout
+           =========================================== */
+        .app {
+            display: grid;
+            grid-template-rows: auto 1fr auto;
+            grid-template-columns: 320px 1fr;
+            height: 100%;
+            min-height: 100vh;
+        }
+
+        .header {
+            grid-column: 1 / -1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: var(--space-lg);
+            padding-bottom: var(--space-md);
+            background: var(--color-bg-elevated);
+            border-bottom: 1px solid var(--color-border);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            backdrop-filter: blur(8px);
+        }
+
+        .header-left { display: flex; align-items: center; gap: var(--space-lg); }
+
+        .header-title {
+            font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+            font-size: var(--font-size-2xl);
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: var(--space-xs);
+            padding: var(--space-xs) var(--space-md);
+            border-radius: var(--radius-md);
+            background: var(--color-bg-subtle);
+            border: 1px solid var(--color-border);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--color-text-tertiary);
+            transition: background 0.3s ease;
+        }
+
+        .status-dot--active { background: var(--color-accent); animation: pulse 2s infinite; }
+        .status-dot--success { background: var(--color-success); }
+        .status-dot--danger { background: var(--color-danger); }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .control-section {
+            margin-top: var(--space-md);
+        }
+
+        .control-actions {
+            display: flex;
+            gap: var(--space-sm);
+            margin-top: var(--space-md);
+        }
+
+        .sidebar {
+            background: var(--color-bg-surface);
+            border-right: 1px solid var(--color-border);
+            padding: var(--space-xl);
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-xl);
+        }
+
+        .sidebar-section { display: flex; flex-direction: column; gap: var(--space-sm); }
+        .sidebar-label {
+            font-size: var(--font-size-xs);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--color-text-tertiary);
+        }
+
+        .form-group { display: flex; flex-direction: column; gap: var(--space-xxs); }
+        .form-label { font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+
+        .form-select, .form-input {
+            background: var(--color-bg-elevated);
+            border: 1px solid var(--color-border);
+            color: var(--color-text-primary);
+            padding: var(--space-sm);
+            border-radius: var(--radius-sm);
+            font-family: inherit;
+            font-size: var(--font-size-base);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .form-select:focus, .form-input:focus {
+            outline: none;
+            border-color: var(--color-accent);
+            box-shadow: 0 0 0 3px var(--color-accent-subtle);
+        }
+
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-sm); }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--space-xs);
+            padding: var(--space-sm) var(--space-lg);
+            border-radius: var(--radius-sm);
+            font-family: inherit;
+            font-size: var(--font-size-sm);
+            font-weight: 500;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s ease;
+        }
+
+        .btn--primary {
+            background: var(--color-accent);
+            color: #ffffff;
+        }
+
+        .btn--primary:hover {
+            background: var(--color-accent-hover);
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .btn--primary:disabled {
+            background: var(--color-border);
+            color: var(--color-text-tertiary);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn--secondary {
+            background: var(--color-bg-elevated);
+            color: var(--color-text-primary);
+            border: 1px solid var(--color-border);
+        }
+
+        .btn--secondary:hover {
+            background: var(--color-bg-surface);
+            border-color: var(--color-border-subtle);
+        }
+
+        .btn--danger {
+            background: var(--color-danger-subtle);
+            color: var(--color-danger);
+            border: 1px solid var(--color-danger);
+        }
+
+        .btn--danger:hover {
+            background: var(--color-danger);
+            color: #ffffff;
+        }
+
+        .main { display: grid; grid-template-rows: auto 1fr; overflow: hidden; }
+
+        .tabs {
+            display: flex;
+            gap: var(--space-xs);
+            padding: var(--space-md) var(--space-lg);
+            background: var(--color-bg-elevated);
+            border-bottom: 1px solid var(--color-border);
+            overflow-x: auto;
+        }
+
+        .tab {
+            padding: var(--space-xs) var(--space-md);
+            border-radius: var(--radius-sm);
+            color: var(--color-text-secondary);
+            font-family: inherit;
+            font-size: var(--font-size-sm);
+            font-weight: 500;
+            cursor: pointer;
+            border: none;
+            white-space: nowrap;
+            transition: all var(--transition);
+        }
+
+        .tab:hover {
+            background: var(--color-bg-surface);
+            color: var(--color-text-primary);
+        }
+
+        .tab[aria-current="page"] {
+            background: var(--color-accent-subtle);
+            color: var(--color-accent);
+        }
+
+        .tab-panel { display: none; }
+        .tab-panel[aria-hidden="false"] { display: block; }
+
+        /* ===========================================
+           Cards
+           =========================================== */
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--space-xl); }
+
+        .card {
+            background: var(--color-bg-elevated);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-lg);
+            padding: var(--space-xl);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: var(--space-lg);
+        }
+
+        .card-title {
+            font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+            font-size: var(--font-size-lg);
+            font-weight: 600;
+        }
+
+        .card-subtitle { font-size: var(--font-size-sm); color: var(--color-text-tertiary); }
+
+        /* ===========================================
+           Charts
+           =========================================== */
+        .chart-wrapper {
+            position: relative;
+            height: 280px;
+            width: 100%;
+        }
+
+        .chart-wrapper.small { height: 200px; }
+
+        .chart-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--space-md);
+            margin-top: var(--space-sm);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: var(--space-xs);
+            font-size: var(--font-size-sm);
+            color: var(--color-text-secondary);
+        }
+
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+        }
+
+        /* ===========================================
+           Tables
+           =========================================== */
+        .table-wrapper { overflow-x: auto; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: var(--font-size-sm);
+        }
+
+        th, td {
+            padding: var(--space-md) var(--space-sm);
+            text-align: left;
+            border-bottom: 1px solid var(--color-border);
+        }
+
+        th {
+            color: var(--color-text-tertiary);
+            font-weight: 600;
+            font-size: var(--font-size-xs);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            background: var(--color-bg-canvas);
+            position: sticky;
+            top: 0;
+        }
+
+        tr:hover td { background: var(--color-bg-surface); }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: var(--space-xxs) var(--space-sm);
+            border-radius: var(--radius-xs);
+            font-size: var(--font-size-xs);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+        }
+
+        .badge--pending {
+            background: var(--color-warning-subtle);
+            color: var(--color-warning);
+        }
+
+        .badge--running {
+            background: var(--color-accent-subtle);
+            color: var(--color-accent);
+        }
+
+        .badge--success {
+            background: var(--color-success-subtle);
+            color: var(--color-success);
+        }
+
+        .badge--error {
+            background: var(--color-danger-subtle);
+            color: var(--color-danger);
+        }
+
+        /* ===========================================
+           Progress
+           =========================================== */
+        .progress-bar {
+            height: 6px;
+            background: var(--color-border);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: var(--space-xs);
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--color-accent);
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+
+        /* ===========================================
+           Footer
+           =========================================== */
+        .footer {
+            grid-column: 1 / -1;
+            padding: var(--space-md) var(--space-lg);
+            background: var(--color-bg-elevated);
+            border-top: 1px solid var(--color-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: var(--font-size-sm);
+            color: var(--color-text-tertiary);
+        }
+
+        /* ===========================================
+           Scrollbar
+           =========================================== */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--color-border);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--color-border-subtle);
+        }
+
+        /* ===========================================
+           Responsive
+           =========================================== */
+        @media (max-width: 1024px) {
+            .app {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto auto 1fr auto;
+            }
+
+            .sidebar {
+                border-right: none;
+                border-bottom: 1px solid var(--color-border);
+                padding: var(--space-lg);
+                flex-direction: row;
+                flex-wrap: wrap;
+                align-items: flex-start;
+            }
+
+            .sidebar-section {
+                flex: 1;
+                min-width: 200px;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .header {
+                padding: var(--space-md);
+                padding-bottom: var(--space-sm);
+            }
+
+            .header-center {
+                display: none;
+            }
+
+            .tabs {
+                padding: var(--space-sm) var(--space-md);
+            }
+
+            .tab-panel {
+                padding: var(--space-md);
+            }
+
+            .card {
+                padding: var(--space-lg);
+            }
+
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ===========================================
+           Transitions
+           =========================================== */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        :root {
+            --transition: 150ms ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-left">
+                <h1 class="header-title">LLM Benchmark</h1>
+            </div>
+            <div class="header-center">
+                <div class="status-indicator">
+                    <span class="status-dot" id="statusDot"></span>
+                    <span class="status-text" id="statusText">Idle</span>
+                </div>
+            </div>
+            <div class="header-right">
+                <button class="btn btn-secondary" id="themeToggle" aria-label="Toggle theme" title="Toggle theme">
+                    <svg id="themeIcon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-section">
+                <span class="sidebar-label">Model Configuration</span>
+                <div class="form-group">
+                    <label class="form-label" for="modelSelect">Model</label>
+                    <select class="form-select" id="modelSelect"></select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="backendSelect">Backend</label>
+                    <select class="form-select" id="backendSelect"></select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="quantizationSelect">Quantization</label>
+                    <select class="form-select" id="quantizationSelect"></select>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <span class="sidebar-label">Dataset Configuration</span>
+                <div class="form-group">
+                    <label class="form-label" for="datasetSelect">Dataset</label>
+                    <select class="form-select" id="datasetSelect"></select>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="numPromptsInput">Number of Prompts</label>
+                        <input type="number" class="form-input" id="numPromptsInput" value="100" min="1" max="10000">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="batchSizeInput">Batch Size</label>
+                        <input type="number" class="form-input" id="batchSizeInput" value="1" min="1" max="64">
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <span class="sidebar-label">Generation Parameters</span>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="maxInputTokensInput">Max Input Tokens</label>
+                        <input type="number" class="form-input" id="maxInputTokensInput" value="2048" min="1" max="32768">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="maxOutputTokensInput">Max Output Tokens</label>
+                        <input type="number" class="form-input" id="maxOutputTokensInput" value="512" min="1" max="32768">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="temperatureInput">Temperature</label>
+                        <input type="number" class="form-input" id="temperatureInput" value="0.7" min="0" max="2" step="0.1">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="topPInput">Top-p</label>
+                        <input type="number" class="form-input" id="topPInput" value="0.9" min="0" max="1" step="0.05">
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <span class="sidebar-label">System & Monitoring</span>
+                <div class="form-group">
+                    <label class="form-label" for="monitorIntervalInput">Monitor Interval (ms)</label>
+                    <input type="number" class="form-input" id="monitorIntervalInput" value="100" min="10" max="1000" step="10">
+                </div>
+            </div>
+
+            <div class="sidebar-section control-section">
+                <button class="btn btn--primary btn--full" id="startBtn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21"></polygon></svg>
+                    Start Benchmark
+                </button>
+                <div class="control-actions">
+                    <button class="btn btn--secondary" id="stopBtn">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+                        Stop
+                    </button>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <span class="sidebar-label">Progress</span>
+                <div class="progress-bar" id="progressBar">
+                    <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+                </div>
+                <div style="display:flex; justify-content:space-between; margin-top:var(--space-xs); font-size:var(--font-size-sm); color:var(--color-text-tertiary);">
+                    <span id="progressCurrent">0</span>
+                    <span id="progressTotal">0</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main">
+            <nav class="tabs" id="tabs" role="tablist">
+                <button class="tab" data-tab="overview" role="tab" aria-controls="panel-overview" aria-selected="true">Overview</button>
+                <button class="tab" data-tab="latency" role="tab" aria-controls="panel-latency" aria-selected="false">Latency</button>
+                <button class="tab" data-tab="throughput" role="tab" aria-controls="panel-throughput" aria-selected="false">Throughput</button>
+                <button class="tab" data-tab="memory" role="tab" aria-controls="panel-memory" aria-selected="false">Memory</button>
+                <button class="tab" data-tab="system" role="tab" aria-controls="panel-system" aria-selected="false">System</button>
+                <button class="tab" data-tab="history" role="tab" aria-controls="panel-history" aria-selected="false">History</button>
+                <button class="tab" data-tab="compare" role="tab" aria-controls="panel-compare" aria-selected="false">Compare</button>
+            </nav>
+
+            <div class="tab-panel" id="panel-overview" role="tabpanel" aria-hidden="false">
+                <div class="grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">Current Run</div>
+                                <div class="card-subtitle" id="runMetadata"></div>
+                            </div>
+                        </div>
+                        <div class="grid" id="overviewStats"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">Hardware Overview</div>
+                            </div>
+                        </div>
+                        <div id="hardware-info" style="font-size: var(--font-size-sm);"></div>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-top: var(--space-xl);">
+                    <div class="card-header">
+                        <div class="card-title">Live Latency Chart</div>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="overviewLatencyChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-top: var(--space-xl);">
+                    <div class="card-header">
+                        <div class="card-title">Live Throughput Chart</div>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="overviewThroughputChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-panel" id="panel-latency" role="tabpanel" aria-hidden="true">
+                <div class="grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Time to First Token (TTFT)</div>
+                        </div>
+                        <div class="chart-wrapper"><canvas id="ttftChart"></canvas></div>
+                        <div class="chart-legend" id="ttftLegend"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Time Per Output Token (TPOT)</div>
+                        </div>
+                        <div class="chart-wrapper"><canvas id="tpotChart"></canvas></div>
+                        <div class="chart-legend" id="tpotLegend"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">End-to-End Latency</div>
+                        </div>
+                        <div class="chart-wrapper"><canvas id="e2eChart"></canvas></div>
+                        <div class="chart-legend" id="e2eLegend"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-panel" id="panel-throughput" role="tabpanel" aria-hidden="true">
+                <div class="grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Requests per Second</div>
+                        </div>
+                        <div class="chart-wrapper"><canvas id="rpsChart"></canvas></div>
+                        <div class="chart-legend" id="rpsLegend"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Tokens per Second</div>
+                        </div>
+                        <div class="chart-wrapper"><canvas id="tpsChart"></canvas></div>
+                        <div class="chart-legend" id="tpsLegend"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-panel" id="panel-memory" role="tabpanel" aria-hidden="true">
+                <div class="grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">GPU Memory Usage</div>
+                        </div>
+                        <div class="chart-wrapper"><canvas id="gpuMemChart"></canvas></div>
+                        <div class="chart-legend" id="gpuMemLegend"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">KV Cache Usage</div>
+                        </div>
+                        <div class="chart-wrapper"><canvas id="kvCacheChart"></canvas></div>
+                        <div class="chart-legend" id="kvCacheLegend"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-panel" id="panel-system" role="tabpanel" aria-hidden="true">
+                <div class="grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">GPU Utilization</div>
+                        </div>
+                        <div class="chart-wrapper small"><canvas id="gpuUtilChart"></canvas></div>
+                        <div class="chart-legend" id="gpuUtilLegend"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">GPU Temperature</div>
+                        </div>
+                        <div class="chart-wrapper small"><canvas id="gpuTempChart"></canvas></div>
+                        <div class="chart-legend" id="gpuTempLegend"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">GPU Power (W)</div>
+                        </div>
+                        <div class="chart-wrapper small"><canvas id="gpuPowerChart"></canvas></div>
+                        <div class="chart-legend" id="gpuPowerLegend"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">CPU Utilization</div>
+                        </div>
+                        <div class="chart-wrapper small"><canvas id="cpuUtilChart"></canvas></div>
+                        <div class="chart-legend" id="cpuUtilLegend"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-panel" id="panel-history" role="tabpanel" aria-hidden="true">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Benchmark History</div>
+                    </div>
+                    <div class="table-wrapper">
+                        <table id="historyTable">
+                            <thead>
+                                <tr>
+                                    <th>Run ID</th>
+                                    <th>Model</th>
+                                    <th>Backend</th>
+                                    <th>Dataset</th>
+                                    <th>TTFT P50 (ms)</th>
+                                    <th>TPOT P50 (ms)</th>
+                                    <th>Throughput (req/s)</th>
+                                    <th>Tokens/s</th>
+                                    <th>GPU Mem (GB)</th>
+                                    <th>Status</th>
+                                    <th>Time</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-panel" id="panel-compare" role="tabpanel" aria-hidden="true">
+                <div class="grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Backend Comparison</div>
+                        </div>
+                        <div class="chart-wrapper"><canvas id="compareChart"></canvas></div>
+                        <div class="chart-legend" id="compareLegend"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Hardware Recommendations</div>
+                        </div>
+                        <div id="hwRecommendations" style="font-size: var(--font-size-sm);"></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <span>LLM Inference Benchmark Dashboard</span>
+            <span id="connectionStatus">Connected</span>
+        </footer>
+    </div>
+
+    <script>
+        // ==================== STATE ====================
+        const state = {
+            ws: null,
+            reconnectAttempts: 0,
+            maxReconnectAttempts: 10,
+            charts: {},
+            config: {},
+            history: [],
+            currentRunId: null,
+            theme: 'dark',
+        };
+
+        // Color palette for data series
+        const colorPalette = [
+            '#2563eb', '#dc2626', '#16a34a', '#d97706',
+            '#8b5cf6', '#06b6d4', '#ec4899', '#f59e0b',
+            '#64748b', '#94a3b8', '#cbd5e1', '#e2e8f0'
+        ];
+
+        // ==================== DOM ELEMENTS ====================
+        const els = {
+            statusDot: document.getElementById('statusDot'),
+            statusText: document.getElementById('statusText'),
+            themeToggle: document.getElementById('themeToggle'),
+            themeIcon: document.getElementById('themeIcon'),
+            modelSelect: document.getElementById('modelSelect'),
+            backendSelect: document.getElementById('backendSelect'),
+            quantizationSelect: document.getElementById('quantizationSelect'),
+            datasetSelect: document.getElementById('datasetSelect'),
+            numPromptsInput: document.getElementById('numPromptsInput'),
+            batchSizeInput: document.getElementById('batchSizeInput'),
+            maxInputTokensInput: document.getElementById('maxInputTokensInput'),
+            maxOutputTokensInput: document.getElementById('maxOutputTokensInput'),
+            temperatureInput: document.getElementById('temperatureInput'),
+            topPInput: document.getElementById('topPInput'),
+            monitorIntervalInput: document.getElementById('monitorIntervalInput'),
+            startBtn: document.getElementById('startBtn'),
+            stopBtn: document.getElementById('stopBtn'),
+            progressBar: document.getElementById('progressBar'),
+            progressFill: document.getElementById('progressFill'),
+            progressCurrent: document.getElementById('progressCurrent'),
+            progressTotal: document.getElementById('progressTotal'),
+            tabs: document.getElementById('tabs'),
+            connectionStatus: document.getElementById('connectionStatus'),
+        };
+
+        // ==================== THEME ====================
+        function initTheme() {
+            const saved = localStorage.getItem('theme');
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const isDark = saved ? saved === 'dark' : prefersDark;
+            state.theme = isDark ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', state.theme);
+            updateThemeIcon(state.theme);
+        }
+
+        function updateThemeIcon(theme) {
+            if (!els.themeIcon) return;
+            if (theme === 'dark') {
+                els.themeIcon.outerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
+            } else {
+                els.themeIcon.outerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a1 1 0 0 1 1 1v2a1 1 0 0 1-2 0V3a1 1 0 0 1 1-1z"/><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+            }
+        }
+
+        function toggleTheme() {
+            const newTheme = state.theme === 'dark' ? 'light' : 'dark';
+            state.theme = newTheme;
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeIcon(newTheme);
+            updateAllCharts();
+        }
+
+        // ==================== CHART MANAGEMENT ====================
+        function initCharts() {
+            const chartDefaults = {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: { duration: 300, easing: 'easeOutQuart' },
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--color-bg-elevated').trim() || '#1e293b',
+                        titleColor: getComputedStyle(document.documentElement).getPropertyValue('--color-text-primary').trim() || '#f8fafc',
+                        bodyColor: getComputedStyle(document.documentElement).getPropertyValue('--color-text-secondary').trim() || '#cbd5e1',
+                        borderColor: getComputedStyle(document.documentElement).getPropertyValue('--color-border').trim() || '#334155',
+                        borderWidth: 1,
+                        padding: 12,
+                        cornerRadius: 8,
+                        displayColors: true,
+                    }
+                },
+                scales: {
+                    x: {
+                        type: 'time',
+                        time: { unit: 'second', displayFormats: { second: 'HH:mm:ss' } },
+                        grid: { color: getComputedStyle(document.documentElement).getPropertyValue('--color-border').trim() || '#334155', drawBorder: false },
+                        ticks: { color: getComputedStyle(document.documentElement).getPropertyValue('--color-text-tertiary').trim() || '#94a3b8', font: { size: 10, family: 'JetBrains Mono' }, maxRotation: 0 },
+                        border: { color: getComputedStyle(document.documentElement).getPropertyValue('--color-border').trim() || '#334155' },
+                    },
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: getComputedStyle(document.documentElement).getPropertyValue('--color-border').trim() || '#334155', drawBorder: false },
+                        ticks: { color: getComputedStyle(document.documentElement).getPropertyValue('--color-text-tertiary').trim() || '#94a3b8', font: { size: 10, family: 'JetBrains Mono' } },
+                        border: { display: false },
+                    }
+                },
+            };
+
+            // Overview Latency Chart
+            state.charts.overviewLatencyChart = new Chart(document.getElementById('overviewLatencyChart'), {
+                type: 'line',
+                data: { datasets: [] },
+                options: { ...chartDefaults, scales: { ...chartDefaults.scales, y: { ...chartDefaults.scales.y, title: { display: true, text: 'Latency (ms)', color: getComputedStyle(document.documentElement).getPropertyValue('--color-text-tertiary').trim() || '#94a3b8', font: { size: 10 } } } } }
+            });
+            createLegend('ttftLegend', ['TTFT Mean', 'TTFT P99', 'TPOT Mean', 'E2E Mean'], colorPalette);
+
+            // Overview Throughput Chart
+            state.charts.overviewThroughputChart = new Chart(document.getElementById('overviewThroughputChart'), {
+                type: 'line',
+                data: { datasets: [] },
+                options: { ...chartDefaults, scales: { ...chartDefaults.scales, y: { ...chartDefaults.scales.y, title: { display: true, text: 'Throughput', color: getComputedStyle(document.documentElement).getPropertyValue('--color-text-tertiary').trim() || '#94a3b8', font: { size: 10 } } } } }
+            });
+            createLegend('tpotLegend', ['Req/s', 'Tok/s (k)'], [colorPalette[0], colorPalette[2]]);
+
+            // Latency Charts
+            state.charts.ttftChart = createLineChart('ttftChart', 'ttftLegend', ['TTFT Current', 'TTFT Mean', 'TTFT P50', 'TTFT P90', 'TTFT P99']);
+            state.charts.tpotChart = createLineChart('tpotChart', 'tpotLegend', ['TPOT Current', 'TPOT Mean', 'TPOT P50', 'TPOT P90', 'TPOT P99']);
+            state.charts.e2eChart = createLineChart('e2eChart', 'e2eLegend', ['E2E Current', 'E2E Mean']);
+
+            // Throughput Charts
+            state.charts.rpsChart = createLineChart('rpsChart', 'rpsLegend', ['Requests/s']);
+            state.charts.tpsChart = createLineChart('tpsChart', 'tpsLegend', ['Tokens/s']);
+
+            // Memory Charts
+            state.charts.gpuMemChart = createLineChart('gpuMemChart', 'gpuMemLegend', ['GPU Used (GB)', 'GPU Peak (GB)']);
+            state.charts.kvCacheChart = createLineChart('kvCacheChart', 'kvCacheLegend', ['KV Cache (GB)', 'Hit Rate']);
+
+            // System Charts
+            state.charts.gpuUtilChart = createLineChart('gpuUtilChart', 'gpuUtilLegend', ['GPU Util (%)']);
+            state.charts.gpuTempChart = createLineChart('gpuTempChart', 'gpuTempLegend', ['GPU Temp (°C)']);
+            state.charts.gpuPowerChart = createLineChart('gpuPowerChart', 'gpuPowerLegend', ['GPU Power (W)']);
+            state.charts.cpuUtilChart = createLineChart('cpuUtilChart', 'cpuUtilLegend', ['CPU Util (%)']);
+        }
+
+        function createLineChart(canvasId, legendId, labels) {
+            const ctx = document.getElementById(canvasId)?.getContext('2d');
+            if (!ctx) return null;
+            const datasets = labels.map((label, i) => ({
+                label, data: [], borderColor: colorPalette[i % colorPalette.length],
+                backgroundColor: colorPalette[i % colorPalette.length] + '22',
+                borderWidth: 2, fill: true, tension: 0.3, pointRadius: 0,
+            }));
+            createLegend(legendId, labels, colorPalette);
+            return new Chart(ctx, {
+                type: 'line',
+                data: { datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 200, easing: 'easeOutQuart' },
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: { legend: { display: false }, tooltip: { backgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--color-bg-elevated').trim() || '#1e293b', titleColor: getComputedStyle(document.documentElement).getPropertyValue('--color-text-primary').trim() || '#f8fafc', bodyColor: getComputedStyle(document.documentElement).getPropertyValue('--color-text-secondary').trim() || '#cbd5e1', borderColor: getComputedStyle(document.documentElement).getPropertyValue('--color-border').trim() || '#334155', borderWidth: 1, padding: 12, cornerRadius: 8 } },
+                    scales: {
+                        x: { type: 'time', time: { unit: 'second' }, grid: { color: getComputedStyle(document.documentElement).getPropertyValue('--color-border').trim() || '#334155' }, ticks: { color: getComputedStyle(document.documentElement).getPropertyValue('--color-text-tertiary').trim() || '#94a3b8', font: { size: 10 } } },
+                        y: { beginAtZero: true, grid: { color: getComputedStyle(document.documentElement).getPropertyValue('--color-border').trim() || '#334155' }, ticks: { color: getComputedStyle(document.documentElement).getPropertyValue('--color-text-tertiary').trim() || '#94a3b8', font: { size: 10 } } }
+                    }
+                }
+            });
+        }
+
+        function createLegend(containerId, labels, colors) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            container.innerHTML = labels.map((label, i) => `
+                <span class="legend-item">
+                    <span class="legend-color" style="background:${colors[i % colors.length]}"></span>
+                    ${label}
+                </span>
+            `).join('');
+        }
+
+        // ==================== TAB NAVIGATION ====================
+        function showTab(tabId) {
+            const tabs = document.querySelectorAll('.tab');
+            const panels = document.querySelectorAll('.tab-panel');
+
+            tabs.forEach(tab => tab.setAttribute('aria-selected', 'false'));
+            panels.forEach(panel => panel.setAttribute('aria-hidden', 'true'));
+
+            document.querySelector(`[data-tab="${tabId}"]`).setAttribute('aria-selected', 'true');
+            document.getElementById(`panel-${tabId}`).setAttribute('aria-hidden', 'false');
+
+            // Update active class for styling
+            tabs.forEach(t => t.classList.remove('active'));
+            panels.forEach(p => p.classList.remove('active'));
+
+            document.querySelector(`[data-tab="${tabId}"]`).classList.add('active');
+            document.getElementById(`panel-${tabId}`).classList.add('active');
+        }
+
+        // ==================== STATUS MANAGEMENT ====================
+        function updateStatus(status, details = {}) {
+            const dot = els.statusDot;
+            const text = els.statusText;
+
+            dot.classList.remove('status-dot--active', 'status-dot--success', 'status-dot--danger');
+
+            if (status === 'running') {
+                dot.classList.add('status-dot--active');
+                text.textContent = 'Running';
+            } else if (status === 'completed') {
+                dot.classList.add('status-dot--success');
+                text.textContent = 'Completed';
+            } else if (status === 'error') {
+                dot.classList.add('status-dot--danger');
+                text.textContent = 'Error';
+            } else {
+                dot.classList.remove('status-dot--active', 'status-dot--success', 'status-dot--danger');
+                text.textContent = 'Idle';
+            }
+
+            // Update progress if applicable
+            if (details.progress !== undefined) {
+                els.progressFill.style.width = `${details.progress * 100}%`;
+                els.progressCurrent.textContent = details.current || 0;
+                els.progressTotal.textContent = details.total || 0;
+            }
+        }
+
+        // ==================== WebSocket CONNECTION ====================
+        function connectWebSocket() {
+            const wsUrl = (location.protocol === 'https:' ? 'wss:' : 'ws:') +
+                         location.host + '/ws';
+
+            state.ws = new WebSocket(wsUrl);
+
+            state.ws.onopen = () => {
+                els.connectionStatus.textContent = 'Connected';
+                state.reconnectAttempts = 0;
+            };
+
+            state.ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                handleWebSocketMessage(data);
+            };
+
+            state.ws.onclose = () => {
+                els.connectionStatus.textContent = 'Disconnected';
+                if (state.reconnectAttempts < state.maxReconnectAttempts) {
+                    state.reconnectAttempts++;
+                    setTimeout(connectWebSocket, 1000 * state.reconnectAttempts);
+                }
+            };
+        }
+
+        function handleWebSocketMessage(data) {
+            switch (data.type) {
+                case 'status':
+                    updateStatus(data.data.status, {
+                        progress: data.data.progress,
+                        current: data.data.current_prompt,
+                        total: data.data.total_prompts
+                    });
+                    break;
+
+                case 'metrics':
+                    updateCharts(data.data);
+                    break;
+
+                case 'config':
+                    loadConfig(data.data);
+                    break;
+            }
+        }
+
+        // ==================== CHART UPDATES ====================
+        function updateCharts(metrics) {
+            const ts = metrics.timestamp * 1000; // Chart.js expects ms
+            const maxPoints = 100;
+
+            // Overview Latency Chart
+            addChartPoint(state.charts.overviewLatencyChart, 0, ts, metrics.ttft_mean * 1000, maxPoints);
+            addChartPoint(state.charts.overviewLatencyChart, 1, ts, metrics.ttft_p99 * 1000, maxPoints);
+            addChartPoint(state.charts.overviewLatencyChart, 2, ts, metrics.tpot_mean * 1000, maxPoints);
+            addChartPoint(state.charts.overviewLatencyChart, 3, ts, metrics.e2e_mean * 1000, maxPoints);
+
+            // Overview Throughput Chart
+            addChartPoint(state.charts.overviewThroughputChart, 0, ts, metrics.requests_per_sec, maxPoints);
+            addChartPoint(state.charts.overviewThroughputChart, 1, ts, metrics.tokens_per_sec / 1000, maxPoints);
+
+            // Latency Charts
+            addChartPoint(state.charts.ttftChart, 0, ts, metrics.ttft_current * 1000, maxPoints);
+            addChartPoint(state.charts.ttftChart, 1, ts, metrics.ttft_mean * 1000, maxPoints);
+            addChartPoint(state.charts.ttftChart, 2, ts, metrics.ttft_p50 * 1000, maxPoints);
+            addChartPoint(state.charts.ttftChart, 3, ts, metrics.ttft_p90 * 1000, maxPoints);
+            addChartPoint(state.charts.ttftChart, 4, ts, metrics.ttft_p99 * 1000, maxPoints);
+
+            addChartPoint(state.charts.tpotChart, 0, ts, metrics.tpot_current * 1000, maxPoints);
+            addChartPoint(state.charts.tpotChart, 1, ts, metrics.tpot_mean * 1000, maxPoints);
+            addChartPoint(state.charts.tpotChart, 2, ts, metrics.tpot_p50 * 1000, maxPoints);
+            addChartPoint(state.charts.tpotChart, 3, ts, metrics.tpot_p90 * 1000, maxPoints);
+            addChartPoint(state.charts.tpotChart, 4, ts, metrics.tpot_p99 * 1000, maxPoints);
+
+            addChartPoint(state.charts.e2eChart, 0, ts, metrics.e2e_current * 1000, maxPoints);
+            addChartPoint(state.charts.e2eChart, 1, ts, metrics.e2e_mean * 1000, maxPoints);
+
+            // Throughput Charts
+            addChartPoint(state.charts.rpsChart, 0, ts, metrics.requests_per_sec, maxPoints);
+            addChartPoint(state.charts.tpsChart, 0, ts, metrics.tokens_per_sec, maxPoints);
+
+            // Memory Charts
+            addChartPoint(state.charts.gpuMemChart, 0, ts, metrics.gpu_memory_used_gb, maxPoints);
+            addChartPoint(state.charts.gpuMemChart, 1, ts, metrics.gpu_memory_peak_gb, maxPoints);
+            addChartPoint(state.charts.kvCacheChart, 0, ts, metrics.kv_cache_used_gb, maxPoints);
+            addChartPoint(state.charts.kvCacheChart, 1, ts, metrics.kv_cache_hit_rate * 100, maxPoints);
+
+            // System Charts
+            addChartPoint(state.charts.gpuUtilChart, 0, ts, metrics.gpu_utilization, maxPoints);
+            addChartPoint(state.charts.gpuTempChart, 0, ts, metrics.gpu_temperature, maxPoints);
+            addChartPoint(state.charts.gpuPowerChart, 0, ts, metrics.gpu_power_watts, maxPoints);
+            addChartPoint(state.charts.cpuUtilChart, 0, ts, metrics.cpu_utilization, maxPoints);
+
+            // Update all charts
+            Object.values(state.charts).forEach(c => c.update('none'));
+        }
+
+        function addChartPoint(chart, datasetIndex, timestamp, value, maxPoints) {
+            if (!chart || !chart.data.datasets[datasetIndex]) return;
+            const data = chart.data.datasets[datasetIndex].data;
+            data.push({ x: timestamp, y: value });
+            if (data.length > maxPoints) data.shift();
+        }
+
+        // ==================== CONFIG ====================
+        function loadConfig(config) {
+            state.config = config;
+
+            // Populate dropdowns
+            populateDropdown('modelSelect', Object.keys(config.models || {}));
+            populateDropdown('backendSelect', Object.keys(config.backends || {}));
+            populateDropdown('datasetSelect', Object.keys(config.datasets || {}));
+            populateDropdown('quantizationSelect', config.quantization || []);
+        }
+
+        function populateDropdown(id, options) {
+            const select = els[id];
+            if (!select) return;
+
+            const currentValue = select.value;
+            select.innerHTML = '';
+            options.forEach(opt => {
+                const option = document.createElement('option');
+                option.value = opt;
+                option.textContent = opt;
+                select.appendChild(option);
+            });
+
+            // Restore current value if it still exists
+            if (options.includes(currentValue)) {
+                select.value = currentValue;
+            }
+        }
+
+        // ==================== EVENT LISTENERS ====================
+        function setupEventListeners() {
+            if (els.themeToggle) {
+                els.themeToggle.addEventListener('click', toggleTheme);
+            }
+
+            if (els.startBtn) {
+                els.startBtn.addEventListener('click', startBenchmark);
+            }
+
+            if (els.stopBtn) {
+                els.stopBtn.addEventListener('click', stopBenchmark);
+            }
+
+            // Tab navigation
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', (e) => {
+                    showTab(e.target.dataset.tab);
+                });
+            });
+
+            // Keyboard navigation for tabs
+            document.querySelector('.tabs').addEventListener('keydown', (e) => {
+                const tabs = Array.from(document.querySelectorAll('.tab'));
+                const currentIndex = tabs.indexOf(document.activeElement);
+
+                if (e.key === 'ArrowRight') {
+                    const next = tabs[(currentIndex + 1) % tabs.length];
+                    next.focus();
+                    e.preventDefault();
+                } else if (e.key === 'ArrowLeft') {
+                    const prev = tabs[(currentIndex - 1 + tabs.length) % tabs.length];
+                    prev.focus();
+                    e.preventDefault();
+                }
+            });
+        }
+
+        function startBenchmark() {
+            if (!state.config.models || !state.config.backends) {
+                console.log('Configuration not loaded yet');
+                return;
+            }
+
+            const config = {
+                model: els.modelSelect.value,
+                backend: els.backendSelect.value,
+                dataset: els.datasetSelect.value,
+                num_prompts: parseInt(els.numPromptsInput.value),
+                batch_size: parseInt(els.batchSizeInput.value),
+                max_input_tokens: parseInt(els.maxInputTokensInput.value),
+                max_output_tokens: parseInt(els.maxOutputTokensInput.value),
+                temperature: parseFloat(els.temperatureInput.value),
+                top_p: parseFloat(els.topPInput.value),
+                monitor_interval_ms: parseInt(els.monitorIntervalInput.value)
+            };
+
+            state.ws.send(JSON.stringify({ type: 'start_benchmark', data: config }));
+        }
+
+        function stopBenchmark() {
+            state.ws.send(JSON.stringify({ type: 'stop_benchmark' }));
+        }
+
+        // ==================== INITIALIZATION ====================
+        document.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            initCharts();
+            loadConfig({
+                models: { 'llama-2-7b': 'Meta Llama 2 7B', 'mistral-7b': 'Mistral 7B' },
+                backends: { vllm: 'vLLM', ollama: 'Ollama', tensorrt: 'TensorRT-LLM' },
+                datasets: { 'sharegpt': 'ShareGPT', 'mt-bench': 'MT-Bench' },
+                quantization: ['none', 'q4_k_m', 'q8_0', 'awq', 'gptq']
+            });
+            setupEventListeners();
+
+            // Load saved preferences
+            const savedConfig = localStorage.getItem('benchmark-config');
+            if (savedConfig) {
+                const config = JSON.parse(savedConfig);
+                if (config.model) els.modelSelect.value = config.model;
+                if (config.backend) els.backendSelect.value = config.backend;
+                if (config.dataset) els.datasetSelect.value = config.dataset;
+            }
+
+            // Try to connect WebSocket
+            connectWebSocket();
+        });
+
+        // Save config on change
+        document.querySelectorAll('.form-input, .form-select').forEach(el => {
+            el.addEventListener('change', () => {
+                const config = {
+                    model: els.modelSelect.value,
+                    backend: els.backendSelect.value,
+                    dataset: els.datasetSelect.value
+                };
+                localStorage.setItem('benchmark-config', JSON.stringify(config));
+            });
+        });
+    </script>
+</body>
+</html>

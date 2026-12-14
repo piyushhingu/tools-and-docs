@@ -44,6 +44,9 @@ def _import_deployment():
 
 logger = logging.getLogger(__name__)
 
+# Path to enhanced dashboard HTML file
+ENHANCED_DASHBOARD_PATH = Path(__file__).parent / "enhanced_dashboard.html"
+
 
 @dataclass
 class DashboardConfig:
@@ -272,7 +275,7 @@ class DashboardServer:
 
     async def index_handler(self, request):
         """Serve the main dashboard HTML."""
-        html = self._get_dashboard_html()
+        html = await self._get_dashboard_html()
         return web.Response(text=html, content_type="text/html")
 
     async def config_handler(self, request):
@@ -778,6 +781,17 @@ class DashboardServer:
                 "hardware": self.hardware_config.get("hardware", {}),
                 "benchmarks": self.benchmarks_config.get("benchmarks", {}),
             })
+        elif msg_type == "start_benchmark":
+            # Handle start benchmark request from dashboard
+            config_data = data.get("data", {})
+            # This will be handled by the start_benchmark_handler via REST API
+            # but we can also trigger via WebSocket for compatibility
+            logger.info(f"Received start_benchmark via WebSocket: {config_data}")
+        elif msg_type == "stop_benchmark":
+            # Handle stop benchmark request from dashboard
+            logger.info("Received stop_benchmark via WebSocket")
+            if self.current_run:
+                self.current_run.cancel()
 
     async def _send_ws_message(self, ws: web.WebSocketResponse, msg_type: str, data: Any):
         """Send a message to a WebSocket client."""
@@ -1031,356 +1045,27 @@ class DashboardServer:
             "run_id": self.run_id,
         }
 
-    def _get_dashboard_html(self) -> str:
-        """Return the dashboard HTML."""
-        return DASHBOARD_HTML
-
-
-# Dashboard HTML Template
-DASHBOARD_HTML = """
+    async def _get_dashboard_html(self) -> str:
+        """Return the dashboard HTML from enhanced_dashboard.html file."""
+        try:
+            return ENHANCED_DASHBOARD_PATH.read_text(encoding="utf-8")
+        except Exception as e:
+            logger.error(f"Failed to read enhanced dashboard: {e}")
+            # Fallback to a minimal dashboard
+            return """
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="claude:viewport-fit-sides" content="cover">
-    <title>LLM Inference Benchmark - Live Dashboard</title>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            /* Dark theme (default) */
-            --bg-deep: #0a0f14;
-            --bg-base: #0d1117;
-            --bg-elevated: #161b22;
-            --bg-card: #1c2128;
-            --fg-primary: #e6edf3;
-            --fg-secondary: #8b949e;
-            --fg-muted: #6e7681;
-            --accent: #58a6ff;
-            --accent-dim: #58a6ff33;
-            --accent-strong: #79c0ff;
-            --success: #3fb950;
-            --success-dim: #3fb95033;
-            --warning: #d29922;
-            --warning-dim: #d2992233;
-            --danger: #f85149;
-            --danger-dim: #f8514933;
-            --border: #30363d;
-            --border-bright: #484f58;
-            --overlay: rgba(10, 15, 20, 0.9);
-            --shadow-sm: 0 1px 2px rgba(0,0,0,0.3);
-            --shadow-md: 0 4px 12px rgba(0,0,0,0.4);
-            --shadow-lg: 0 8px 24px rgba(0,0,0,0.5);
-            --radius-sm: 6px;
-            --radius-md: 10px;
-            --radius-lg: 14px;
-            --transition: 150ms ease;
-        }
-
-        @media (prefers-color-scheme: light) {
-            :root {
-                --bg-deep: #f6f8fa;
-                --bg-base: #ffffff;
-                --bg-elevated: #f6f8fa;
-                --bg-card: #ffffff;
-                --fg-primary: #1f2328;
-                --fg-secondary: #57606a;
-                --fg-muted: #8c959f;
-                --accent: #0969da;
-                --accent-dim: #0969da1a;
-                --accent-strong: #0550ae;
-                --success: #1a7f37;
-                --success-dim: #1a7f371a;
-                --warning: #9a6700;
-                --warning-dim: #9a67001a;
-                --danger: #cf222e;
-                --danger-dim: #cf222e1a;
-                --border: #d0d7de;
-                --border-bright: #d8dee4;
-                --overlay: rgba(255,255,255,0.9);
-                --shadow-sm: 0 1px 2px rgba(0,0,0,0.08);
-                --shadow-md: 0 4px 12px rgba(0,0,0,0.1);
-                --shadow-lg: 0 8px 24px rgba(0,0,0,0.12);
-            }
-        }
-
-        [data-theme="light"] {
-            --bg-deep: #f6f8fa;
-            --bg-base: #ffffff;
-            --bg-elevated: #f6f8fa;
-            --bg-card: #ffffff;
-            --fg-primary: #1f2328;
-            --fg-secondary: #57606a;
-            --fg-muted: #8c959f;
-            --accent: #0969da;
-            --accent-dim: #0969da1a;
-            --accent-strong: #0550ae;
-            --success: #1a7f37;
-            --success-dim: #1a7f371a;
-            --warning: #9a6700;
-            --warning-dim: #9a67001a;
-            --danger: #cf222e;
-            --danger-dim: #cf222e1a;
-            --border: #d0d7de;
-            --border-bright: #d8dee4;
-            --overlay: rgba(255,255,255,0.9);
-            --shadow-sm: 0 1px 2px rgba(0,0,0,0.08);
-            --shadow-md: 0 4px 12px rgba(0,0,0,0.1);
-            --shadow-lg: 0 8px 24px rgba(0,0,0,0.12);
-        }
-
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-
-        html, body {
-            height: 100%;
-            font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
-            background: var(--bg-base);
-            color: var(--fg-primary);
-            font-size: 13px;
-            line-height: 1.5;
-            -webkit-font-smoothing: antialiased;
-        }
-
-        /* Layout */
-        .app {
-            display: grid;
-            grid-template-rows: auto 1fr auto;
-            grid-template-columns: 280px 1fr;
-            height: 100%;
-            min-height: 100vh;
-        }
-
-        /* Header */
-        .header {
-            grid-column: 1 / -1;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 12px 20px;
-            background: var(--bg-elevated);
-            border-bottom: 1px solid var(--border);
-            position: sticky;
-            top: 0;
-            z-index: 100;
-            backdrop-filter: blur(8px);
-            background: var(--overlay);
-        }
-
-        .header-left { display: flex; align-items: center; gap: 16px; }
-        .logo { display: flex; align-items: center; gap: 10px; }
-        .logo-icon {
-            width: 32px; height: 32px;
-            background: linear-gradient(135deg, var(--accent), var(--accent-strong));
-            border-radius: var(--radius-sm);
-            display: flex; align-items: center; justify-content: center;
-            font-weight: 700; font-size: 14px; color: #0a0f14;
-        }
-        .logo-text { font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 16px; letter-spacing: -0.02em; }
-        .logo-badge { font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 4px; background: var(--accent-dim); color: var(--accent); text-transform: uppercase; letter-spacing: 0.05em; }
-
-        .header-center { flex: 1; display: flex; justify-content: center; }
-        .status-indicator { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: var(--radius-md); background: var(--bg-card); border: 1px solid var(--border); }
-        .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--fg-muted); transition: background var(--transition); }
-        .status-dot.running { background: var(--accent); box-shadow: 0 0 8px var(--accent); animation: pulse 2s infinite; }
-        .status-dot.completed { background: var(--success); }
-        .status-dot.failed { background: var(--danger); }
-        .status-text { font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
-        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
-
-        .header-right { display: flex; align-items: center; gap: 12px; }
-        .theme-toggle {
-            width: 40px; height: 40px; border: none; border-radius: var(--radius-md);
-            background: var(--bg-card); color: var(--fg-secondary);
-            cursor: pointer; display: flex; align-items: center; justify-content: center;
-            border: 1px solid var(--border); transition: all var(--transition);
-        }
-        .theme-toggle:hover { background: var(--bg-elevated); color: var(--fg-primary); border-color: var(--border-bright); }
-
-        /* Sidebar */
-        .sidebar {
-            background: var(--bg-elevated);
-            border-right: 1px solid var(--border);
-            padding: 20px;
-            overflow-y: auto;
-            display: flex; flex-direction: column; gap: 20px;
-        }
-        .sidebar-section { display: flex; flex-direction: column; gap: 10px; }
-        .sidebar-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--fg-muted); }
-        .form-group { display: flex; flex-direction: column; gap: 6px; }
-        .form-label { font-size: 11px; color: var(--fg-secondary); }
-        .form-select, .form-input {
-            background: var(--bg-card); border: 1px solid var(--border);
-            color: var(--fg-primary); padding: 8px 12px; border-radius: var(--radius-sm);
-            font-family: inherit; font-size: 12px; transition: all var(--transition);
-        }
-        .form-select:focus, .form-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
-        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-        .form-help { font-size: 10px; color: var(--fg-muted); }
-
-        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 16px; border-radius: var(--radius-sm); font-family: inherit; font-size: 12px; font-weight: 500; cursor: pointer; border: none; transition: all var(--transition); }
-        .btn-primary { background: var(--accent); color: #0a0f14; }
-        .btn-primary:hover { background: var(--accent-strong); transform: translateY(-1px); box-shadow: var(--shadow-md); }
-        .btn-primary:disabled { background: var(--border); color: var(--fg-muted); cursor: not-allowed; transform: none; box-shadow: none; }
-        .btn-secondary { background: var(--bg-card); color: var(--fg-primary); border: 1px solid var(--border); }
-        .btn-secondary:hover { background: var(--bg-elevated); border-color: var(--border-bright); }
-        .btn-danger { background: var(--danger-dim); color: var(--danger); border: 1px solid var(--danger); }
-        .btn-danger:hover { background: var(--danger); color: #fff; }
-        .btn-full { width: 100%; }
-
-        /* Main Content */
-        .main { display: grid; grid-template-rows: auto 1fr; overflow: hidden; }
-        .tabs { display: flex; gap: 4px; padding: 12px 20px; background: var(--bg-elevated); border-bottom: 1px solid var(--border); overflow-x: auto; }
-        .tab { padding: 8px 16px; border-radius: var(--radius-sm); background: transparent; color: var(--fg-secondary); font-family: inherit; font-size: 12px; font-weight: 500; cursor: pointer; border: none; white-space: nowrap; transition: all var(--transition); }
-        .tab:hover { background: var(--bg-card); color: var(--fg-primary); }
-        .tab.active { background: var(--accent-dim); color: var(--accent); }
-
-        .tab-panel { display: none; height: 100%; overflow: auto; padding: 20px; }
-        .tab-panel.active { display: block; }
-
-        /* Cards */
-        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
-        .card {
-            background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md);
-            padding: 20px; box-shadow: var(--shadow-sm);
-        }
-        .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-        .card-title { font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 600; }
-        .card-subtitle { font-size: 11px; color: var(--fg-muted); }
-
-        /* Stat Cards */
-        .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
-        .stat-card {
-            background: var(--bg-base); border: 1px solid var(--border); border-radius: var(--radius-sm);
-            padding: 16px; text-align: center;
-        }
-        .stat-value { font-size: 28px; font-weight: 700; font-family: 'Space Grotesk', sans-serif; line-height: 1.2; }
-        .stat-label { font-size: 10px; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 4px; }
-        .stat-card.accent .stat-value { color: var(--accent); }
-        .stat-card.success .stat-value { color: var(--success); }
-        .stat-card.warning .stat-value { color: var(--warning); }
-        .stat-card.danger .stat-value { color: var(--danger); }
-
-        /* Charts */
-        .chart-wrapper { position: relative; height: 280px; }
-        .chart-wrapper.small { height: 200px; }
-        .chart-legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-        .legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--fg-secondary); }
-        .legend-color { width: 12px; height: 12px; border-radius: 3px; }
-
-        /* Tables */
-        .table-wrapper { overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; font-size: 12px; }
-        th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
-        th { color: var(--fg-muted); font-weight: 600; font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; background: var(--bg-base); position: sticky; top: 0; }
-        tr:hover td { background: var(--bg-base); }
-        .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em; }
-        .badge-running { background: var(--accent-dim); color: var(--accent); }
-        .badge-completed { background: var(--success-dim); color: var(--success); }
-        .badge-failed { background: var(--danger-dim); color: var(--danger); }
-        .badge-pending { background: var(--warning-dim); color: var(--warning); }
-
-        /* Progress */
-        .progress-bar { height: 6px; background: var(--bg-base); border-radius: 3px; overflow: hidden; margin-top: 8px; }
-        .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-strong)); border-radius: 3px; transition: width 300ms ease; }
-
-        /* Footer */
-        .footer { grid-column: 1 / -1; padding: 10px 20px; background: var(--bg-elevated); border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--fg-muted); }
-
-        /* Scrollbar */
-        ::-webkit-scrollbar { width: 8px; height: 8px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: var(--border-bright); }
-
-        /* Responsive */
-        @media (max-width: 1024px) {
-            .app { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr auto; }
-            .sidebar { border-right: none; border-bottom: 1px solid var(--border); padding: 16px; flex-direction: row; flex-wrap: wrap; align-items: flex-start; }
-            .sidebar-section { flex: 1; min-width: 200px; }
-        }
-        @media (max-width: 640px) {
-            .header { padding: 10px 12px; }
-            .header-center { display: none; }
-            .tabs { padding: 8px 12px; }
-            .tab-panel { padding: 12px; }
-            .card { padding: 16px; }
-            .stat-value { font-size: 22px; }
-        }
-    </style>
+    <title>LLM Inference Benchmark Dashboard</title>
 </head>
 <body>
-    <div class="app">
-        <!-- Header -->
-        <header class="header">
-            <div class="header-left">
-                <div class="logo">
-                    <div class="logo-icon">◆</div>
-                    <span class="logo-text">Inference Benchmark</span>
-                    <span class="logo-badge">Live</span>
-                </div>
-            </div>
-            <div class="header-center">
-                <div class="status-indicator">
-                    <span class="status-dot" id="statusDot"></span>
-                    <span class="status-text" id="statusText">Idle</span>
-                </div>
-            </div>
-            <div class="header-right">
-                <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme" title="Toggle theme">
-                    <svg id="themeIconSun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;">
-                        <circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-                    </svg>
-                    <svg id="themeIconMoon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-                    </svg>
-                </button>
-            </div>
-        </header>
-
-        <!-- Sidebar -->
-        <aside class="sidebar" id="sidebar">
-            <div class="sidebar-section">
-                <span class="sidebar-label">Model</span>
-                <div class="form-group">
-                    <label class="form-label" for="modelSelect">Model</label>
-                    <select class="form-select" id="modelSelect"></select>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="backendSelect">Backend</label>
-                    <select class="form-select" id="backendSelect"></select>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="quantizationSelect">Quantization</label>
-                    <select class="form-select" id="quantizationSelect"></select>
-                </div>
-            </div>
-
-            <div class="sidebar-section">
-                <span class="sidebar-label">Dataset</span>
-                <div class="form-group">
-                    <label class="form-label" for="datasetSelect">Dataset</label>
-                    <select class="form-select" id="datasetSelect"></select>
-                </div>
-                <div class="form-row">
-                    <div class="form-group">
-                        <label class="form-label" for="numPromptsInput">Prompts</label>
-                        <input type="number" class="form-input" id="numPromptsInput" value="100" min="1" max="10000">
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label" for="batchSizeInput">Batch Size</label>
-                        <input type="number" class="form-input" id="batchSizeInput" value="1" min="1" max="256">
-                    </div>
-                </div>
-            </div>
-
-            <div class="sidebar-section">
-                <span class="sidebar-label">Generation</span>
-                <div class="form-row">
-                    <div class="form-group">
+    <h1>Dashboard Loading Error</h1>
+    <p>Could not load enhanced dashboard. Please check server logs.</p>
+</body>
+</html>
+"""
                         <label class="form-label" for="maxInputTokensInput">Max Input Tokens</label>
                         <input type="number" class="form-input" id="maxInputTokensInput" value="2048" min="1" max="128000">
                     </div>
